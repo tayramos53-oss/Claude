@@ -1692,8 +1692,9 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       if (any && fruitId === 'domo') {
         var nn = nearest(true);
         if (nn) {
-          fx.push({ k: 'dpunch', x0: hero.x, y0: hero.y, x1: nn.e.x, y1: nn.e.y, t: 0.22, max: 0.22 });
-          dn.i = dn.n++ % 2; dn.t = dn.max = 0.3; dn.tx = nn.e.x; dn.ty = nn.e.y;
+          dn.i = dn.n++ % 2; dn.t = dn.max = 0.4; dn.tx = nn.e.x; dn.ty = nn.e.y;
+          var dnSx = hero.x + (dn.i ? 28 : -28), dnSy = hero.y - 6, dnPx = dnSx + (nn.e.x - dnSx) * 0.7, dnPy = dnSy + (nn.e.y - dnSy) * 0.7, dnEx = nn.e.x, dnEy = nn.e.y;
+          delayed.push({ t: 0.08, f: function () { fx.push({ k: 'dpunch', x0: dnPx, y0: dnPy, x1: dnEx, y1: dnEy, t: 0.22, max: 0.22 }); } });
           burst(nn.e.x, nn.e.y, '#ffffff', 7);
         }
       }
@@ -2082,11 +2083,11 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       var dTn = performance.now() / 1000;
       for (var dI = 0; dI < 2; dI++) {
         var dSd = dI ? 1 : -1, dBx = dSd * 28, dBy = -6 + Math.sin(dTn * 2.2 + dI * 3) * 3, dKx = 0, dKy = 0, dKk = 0;
-        if (dn.t > 0 && dn.i === dI) { dKk = Math.sin((1 - dn.t / dn.max) * Math.PI); dKx = (dn.tx - hero.x - dBx) * dKk; dKy = (dn.ty - hero.y - dBy) * dKk; }
-        ctx.save(); ctx.translate(dBx + dKx, dBy + dKy); ctx.rotate(dTn * 1.5 * dSd + dKk * 6);
+        if (dn.t > 0 && dn.i === dI) { var dPp = 1 - dn.t / dn.max; dKk = dPp < 0.25 ? dPp / 0.25 : dPp < 0.75 ? 1 : (1 - dPp) / 0.25; dKx = (dn.tx - hero.x - dBx) * 0.7 * dKk; dKy = (dn.ty - hero.y - dBy) * 0.7 * dKk; }
+        ctx.save(); ctx.translate(dBx + dKx, dBy + dKy); ctx.rotate(dTn * 1.5 * dSd * (1 - dKk)); ctx.scale(1 + 0.5 * dKk, 1 + 0.5 * dKk);
         ctx.fillStyle = '#f2f2f6'; ctx.strokeStyle = '#3a2a3a'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#9fb4e8'; ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 3.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = dKk > 0.5 ? '#1c2fb8' : '#9fb4e8'; ctx.beginPath(); ctx.ellipse(0, 0, 5.5 + 3 * dKk, 3.5 + 2 * dKk, 0, 0, 7); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
     }
