@@ -149,7 +149,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     sismo: { name: 'Fruta Sombra Sísmica', color: '#9a6bf0', tag: 'Terremotos envueltos en oscuridad.', ab: [{ n: 'Puño sísmico', cd: 6 }, { n: 'Agujero negro', cd: 10 }, { n: 'Tsunami de oscuridad', cd: 18 }], desc: 'Puño sísmico que atrae a los enemigos al centro antes de golpearlos, agujero negro y tsunami de oscuridad.', ult: 'Cataclismo Oscuro: la arena tiembla sin parar y ralentiza a los enemigos, creces, y cada golpe básico abre una mini-grieta sísmica por 10 s.' },
     llama: { name: 'Fruta Llama', color: '#ff7a3d', tag: 'Dominas el fuego.', ab: [{ n: 'Puño de fuego', cd: 4 }, { n: 'Lluvia de brasas', cd: 10 }, { n: 'Gran sol de fuego', cd: 16 }], desc: 'Columna de fuego que deja rastro quemante, lluvia de brasas que deja fuego en el suelo y un gran sol de fuego al centro.', ult: 'Emperador Ígneo: te rodeas de un aro de fuego que quema a quien se acerque, y los enemigos derrotados explotan con fuego contra sus compañeros por 10 s.' },
     hielo: { name: 'Fruta Escarcha', color: '#9be7ff', tag: 'Congelas todo a tu paso.', ab: [{ n: 'Lanzas de hielo', cd: 4 }, { n: 'Piso congelado', cd: 10 }, { n: 'Avalancha', cd: 17 }], desc: 'Lanzas que atraviesan y congelan, un piso que congela y una avalancha que congela y aplasta.', ult: 'Era Glacial: congelas a todos los enemigos al activarlo; por 10 s, golpear a un enemigo congelado lo hace añicos con daño doble.' },
-    domo: { name: 'Fruta Domo', color: '#9be7ff', tag: 'Un domo celeste te protege.', ab: [{ n: 'Intercambio', cd: 4 }, { n: 'Levitación', cd: 8 }, { n: 'Hoja Gamma', cd: 13 }], desc: 'Aura celeste: intercambio dentro del domo que aturde, levitación que junta y aplasta enemigos, y Hoja Gamma sobre el enemigo más fuerte.', ult: 'Despertar celeste: tus ataques básicos lanzan cortes celestes de largo alcance que atraviesan enemigos por 12 s.' },
+    domo: { name: 'Fruta Dona', color: '#ffb3d9', tag: 'Un círculo de azúcar te protege.', ab: [{ n: 'Intercambio', cd: 4 }, { n: 'Levitación', cd: 8 }, { n: 'Hoja Gamma', cd: 13 }], desc: 'Aura dulce: intercambio dentro del círculo de azúcar que aturde, levitación que junta y aplasta enemigos, y Hoja Gamma sobre el enemigo más fuerte.', ult: 'Despertar dulce: tus ataques básicos lanzan cortes de azúcar de largo alcance que atraviesan enemigos por 12 s.' },
     luz: { name: 'Fruta Destello', color: '#fff3a0', tag: 'Eres rápido como la luz.', ab: [{ n: 'Rayo láser', cd: 4 }, { n: 'Lluvia de fotones', cd: 10 }, { n: 'Espejo de luz', cd: 12 }], desc: 'Láser amarillo que cruza toda la pantalla, lluvia de agujas de luz teledirigidas y espejo de luz para teletransportarte.', ult: 'Velocidad de la Luz: desapareces y reapareces golpeando solo a 3 enemigos por segundo con destellos cegadores mientras te mueves libre por 10 s.' },
     sol: { name: 'Fruta Sol Gigante', color: '#fff1b8', tag: 'Cuerpo de goma blanca y risa de sol.', ab: [{ n: 'Puño gigante', cd: 8 }, { n: 'Rayo atrapado', cd: 10 }, { n: 'Manos de tierra', cd: 16 }], desc: 'Sube y lanza un puño enorme que golpea a todos. Atrapa un rayo y pega a 5. Manos bajo tierra agarran a uno y le dan lluvia de golpes.', ult: 'te transformas, una patada gigante aplasta a todos y por 10 s eres más fuerte y veloz.' },
     alma: { name: 'Fruta Alma', color: '#ff8fd8', tag: 'Las almas de tus enemigos te devuelven la vida.', ab: [{ n: 'Sol Viviente', cd: 6 }, { n: 'Nube Tormenta', cd: 8 }, { n: 'Sable Emperatriz', cd: 12 }], ult: 'Almas que despiertan: un sol y una nube te acompañan y atacan a tu lado; los botones 4 y 5 cambian a ¡Alma o Vida! y Cañón Combinado.', desc: 'Sol que persigue y quema, nube que paraliza con rayos y un sable de fuego que cruza la pantalla. Los enemigos sueltan orbes de alma que curan.' },
@@ -389,7 +389,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     var d = dirT(); if (!d.x && !d.y) d = { x: 0, y: -1 };
     var x1 = hero.x + d.x * 320, y1 = hero.y + d.y * 320;
     en.forEach(function (e) { if (!e.dead && segDist(e.x, e.y, hero.x, hero.y, x1, y1) < 14 + e.r) hitE(e, 2, d.x, d.y, 0); });
-    fx.push({ k: 'line', x0: hero.x, y0: hero.y, x1: x1, y1: y1, t: 0.2, max: 0.2, c: '#9be7ff', w: 8 });
+    fx.push({ k: 'line', x0: hero.x, y0: hero.y, x1: x1, y1: y1, t: 0.2, max: 0.2, c: '#ffb3d9', w: 8 });
   }
   function fireBlast(x, y) {
     ring(x, y, 6, 70, 0.3, '#ff9a3a', 6); burst(x, y, '#ff9a3a', 8);
@@ -2055,7 +2055,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   function drawHero() {
     ctx.save(); ctx.translate(hero.x, hero.y);
     if (fruitId === 'domo') {
-      ctx.save(); ctx.globalAlpha = 0.2 + 0.06 * Math.sin(performance.now() / 300); ctx.fillStyle = '#9be7ff';
+      ctx.save(); ctx.globalAlpha = 0.2 + 0.06 * Math.sin(performance.now() / 300); ctx.fillStyle = '#ffb3d9';
       ctx.beginPath(); ctx.arc(0, 0, 170, 0, 7); ctx.fill(); ctx.globalAlpha = 0.6; ctx.strokeStyle = '#cfefff'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(0, 0, 170, 0, 7); ctx.stroke(); ctx.restore();
     }
@@ -2341,8 +2341,8 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
         dmgAll(6, 0.5); ring(hero.x, hero.y, 12, 300, 0.6, '#9a6bf0', 10); flash = 0.3; shake = Math.max(shake, 16); startForm('sismo');
       } }]);
     } else if (f === 'domo') {
-      startCine('gen', null, '¡Despertar celeste!', 1.4, [{ t: 0.8, f: function () {
-        flash = 0.4; ring(hero.x, hero.y, 10, 260, 0.5, '#9be7ff', 10); dmgAll(3, 0.5); startForm('domo');
+      startCine('gen', null, '¡Despertar dulce!', 1.4, [{ t: 0.8, f: function () {
+        flash = 0.4; ring(hero.x, hero.y, 10, 260, 0.5, '#ffb3d9', 10); dmgAll(3, 0.5); startForm('domo');
       } }]);
     } else if (f === 'luz') {
       startCine('gen', null, '¡Velocidad de la luz!', 1.4, [{ t: 0.8, f: function () {
@@ -2422,7 +2422,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   }
   function formHud() {
     ctx.fillStyle = 'rgba(8,28,42,.7)'; ctx.fillRect(W / 2 - 70, 30, 140, 16);
-    ctx.fillStyle = form.id === 'alma' ? '#ff8fd8' : form.id === 'sol' ? '#fff6b0' : form.id === 'rayo' ? '#7fd6ff' : form.id === 'dragon' ? '#ff9a3a' : form.id === 'resorte' ? '#ff8fb0' : form.id === 'sismo' ? '#9a6bf0' : form.id === 'domo' ? '#9be7ff' : form.id === 'luz' ? '#fff3a0' : form.id === 'llama' ? '#ff7a3d' : form.id === 'hielo' ? '#9be7ff' : '#dddddd';
+    ctx.fillStyle = form.id === 'alma' ? '#ff8fd8' : form.id === 'sol' ? '#fff6b0' : form.id === 'rayo' ? '#7fd6ff' : form.id === 'dragon' ? '#ff9a3a' : form.id === 'resorte' ? '#ff8fb0' : form.id === 'sismo' ? '#9a6bf0' : form.id === 'domo' ? '#ffb3d9' : form.id === 'luz' ? '#fff3a0' : form.id === 'llama' ? '#ff7a3d' : form.id === 'hielo' ? '#9be7ff' : '#dddddd';
     ctx.fillRect(W / 2 - 70, 30, 140 * cl(form.t / (form.max || 10)), 16);
     ctx.fillStyle = '#000'; ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('DESPERTAR ' + Math.ceil(form.t) + 's', W / 2, 38);
@@ -2446,7 +2446,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       for (i = 0; i < 6; i++) { var pa = tt * 2 + i * 1.047; ctx.beginPath(); ctx.arc(Math.cos(pa) * 62, Math.sin(pa) * 62, 2.5, 0, 7); ctx.fill(); }
     }
     if (f === 'domo') {
-      ctx.strokeStyle = 'rgba(155,231,255,.9)'; ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,179,217,.9)'; ctx.lineWidth = 3;
       for (i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, 40 + i * 12 + Math.sin(tt * 4 + i) * 3, 0, 7); ctx.stroke(); }
     }
     if (f === 'luz') {
