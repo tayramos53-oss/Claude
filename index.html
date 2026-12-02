@@ -1171,9 +1171,12 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
         en.forEach(function (e) { if (!e.dead && !e.ship) { var dd = Math.hypot(e.x - hero.x, e.y - hero.y); if (dd < bd) { bd = dd; best = e; } } });
         if (!best) return false;
         var px = best.x, py = best.y;
-        ring(px, py, 6, 80, 0.35, '#fff0f6', 8); burst(px, py, '#ffb3d9', 10);
-        en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - px, e.y - py) < 80 + e.r) { hitE(e, 4, e.x - px, e.y - py, 0.2); freeze(e, 1.0); } });
-        shake = Math.max(shake, 6);
+        fx.push({ k: 'fist', x: px, y: py, t: 0.4, max: 0.4 });
+        delayed.push({ t: 0.36, f: function () {
+          ring(px, py, 6, 80, 0.35, '#fff0f6', 8); burst(px, py, '#ffb3d9', 12);
+          en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - px, e.y - py) < 80 + e.r) { hitE(e, 4, e.x - px, e.y - py, 0.2); freeze(e, 1.0); } });
+          shake = Math.max(shake, 8);
+        } });
         say('¡Puño de masa!');
       },
       function () {
@@ -2974,6 +2977,15 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     fx.forEach(function (f) {
       var a = Math.max(0, f.t / f.max); ctx.globalAlpha = a;
       if (f.k === 'ring') { var r0 = f.r0 + (f.r1 - f.r0) * (1 - a); ctx.strokeStyle = f.c; ctx.lineWidth = f.w; ctx.beginPath(); ctx.arc(f.x, f.y, r0, 0, 7); ctx.stroke(); }
+      else if (f.k === 'fist') {
+        var fp = Math.min(1, (1 - a) / 0.85), fe = fp * fp, fyy = f.y - 170 * (1 - fe);
+        ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#3a2a3a'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, 30 + 14 * fe, 10 + 5 * fe, 0, 0, 7); ctx.fill();
+        ctx.globalAlpha = a; ctx.fillStyle = '#ff9ec7'; ctx.fillRect(f.x - 26, fyy - 92, 52, 16);
+        ctx.fillStyle = '#fff0f6'; ctx.strokeStyle = '#3a2a3a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(f.x, fyy - 40, 40, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(f.x - 16, fyy - 76, 13, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(f.x + 16, fyy - 76, 13, 0, 7); ctx.fill(); ctx.stroke();
+      }
       else if (f.k === 'line') {
         ctx.strokeStyle = f.c; ctx.lineWidth = f.w; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(f.x0, f.y0); ctx.lineTo(f.x1, f.y1); ctx.stroke();
         if (f.fist) { ctx.fillStyle = '#f1c8a0'; ctx.beginPath(); ctx.arc(f.x1, f.y1, 10, 0, 7); ctx.fill(); }
