@@ -385,6 +385,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       delayed.push({ t: 0.05 * q, f: function () { nd.push({ x: hero.x, y: hero.y - 20, t: 2.2, a: 0, tg: null, vx: rnd(-200, 200), vy: rnd(-300, -50) }); } });
     })(i);
   }
+  var dn = { i: 0, n: 0, t: 0, max: 0.3, tx: 0, ty: 0 };
   function domoSlash() {
     var d = dirT(); if (!d.x && !d.y) d = { x: 0, y: -1 };
     var x1 = hero.x + d.x * 320, y1 = hero.y + d.y * 320;
@@ -1680,6 +1681,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     updateRb(dt);
     updateAlma(dt);
     atkT -= dt * (form && form.id === 'resorte' ? 2 : 1);
+    if (dn.t > 0) dn.t -= dt;
     if (atkT <= 0) {
       var any = false, dmgB = 1 + 0.4 * hakiLv, rng = 50 + 2 * hakiLv;
       en.forEach(function (e) {
@@ -1691,7 +1693,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
         var nn = nearest(true);
         if (nn) {
           fx.push({ k: 'dpunch', x0: hero.x, y0: hero.y, x1: nn.e.x, y1: nn.e.y, t: 0.22, max: 0.22 });
-          fx.push({ k: 'donut', x: nn.e.x, y: nn.e.y, a: rnd(0, 6.28), vx: rnd(-70, 70), vy: rnd(-110, -40), t: 0.55, max: 0.55 });
+          dn.i = dn.n++ % 2; dn.t = dn.max = 0.3; dn.tx = nn.e.x; dn.ty = nn.e.y;
           burst(nn.e.x, nn.e.y, '#ffffff', 7);
         }
       }
@@ -2077,6 +2079,16 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       ctx.save(); ctx.globalAlpha = 0.2 + 0.06 * Math.sin(performance.now() / 300); ctx.fillStyle = '#ffb3d9';
       ctx.beginPath(); ctx.arc(0, 0, 170, 0, 7); ctx.fill(); ctx.globalAlpha = 0.6; ctx.strokeStyle = '#cfefff'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(0, 0, 170, 0, 7); ctx.stroke(); ctx.restore();
+      var dTn = performance.now() / 1000;
+      for (var dI = 0; dI < 2; dI++) {
+        var dSd = dI ? 1 : -1, dBx = dSd * 28, dBy = -6 + Math.sin(dTn * 2.2 + dI * 3) * 3, dKx = 0, dKy = 0, dKk = 0;
+        if (dn.t > 0 && dn.i === dI) { dKk = Math.sin((1 - dn.t / dn.max) * Math.PI); dKx = (dn.tx - hero.x - dBx) * dKk; dKy = (dn.ty - hero.y - dBy) * dKk; }
+        ctx.save(); ctx.translate(dBx + dKx, dBy + dKy); ctx.rotate(dTn * 1.5 * dSd + dKk * 6);
+        ctx.fillStyle = '#f2f2f6'; ctx.strokeStyle = '#3a2a3a'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#9fb4e8'; ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 3.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
     }
     if (form && (form.id === 'sol' || form.id === 'dragon' || form.id === 'sismo' || form.id === 'alma')) ctx.scale(1.25, 1.25);
     if (hero.inv > 0 && hero.bal <= 0 && Math.floor(hero.inv * 10) % 2 === 0) ctx.globalAlpha = 0.45;
