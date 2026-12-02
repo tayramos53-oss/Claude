@@ -149,7 +149,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     sismo: { name: 'Fruta Sombra Sísmica', color: '#9a6bf0', tag: 'Terremotos envueltos en oscuridad.', ab: [{ n: 'Puño sísmico', cd: 6 }, { n: 'Agujero negro', cd: 10 }, { n: 'Tsunami de oscuridad', cd: 18 }], desc: 'Puño sísmico que atrae a los enemigos al centro antes de golpearlos, agujero negro y tsunami de oscuridad.', ult: 'Cataclismo Oscuro: la arena tiembla sin parar y ralentiza a los enemigos, creces, y cada golpe básico abre una mini-grieta sísmica por 10 s.' },
     llama: { name: 'Fruta Llama', color: '#ff7a3d', tag: 'Dominas el fuego.', ab: [{ n: 'Puño de fuego', cd: 4 }, { n: 'Lluvia de brasas', cd: 10 }, { n: 'Gran sol de fuego', cd: 16 }], desc: 'Columna de fuego que deja rastro quemante, lluvia de brasas que deja fuego en el suelo y un gran sol de fuego al centro.', ult: 'Emperador Ígneo: te rodeas de un aro de fuego que quema a quien se acerque, y los enemigos derrotados explotan con fuego contra sus compañeros por 10 s.' },
     hielo: { name: 'Fruta Escarcha', color: '#9be7ff', tag: 'Congelas todo a tu paso.', ab: [{ n: 'Lanzas de hielo', cd: 4 }, { n: 'Piso congelado', cd: 10 }, { n: 'Avalancha', cd: 17 }], desc: 'Lanzas que atraviesan y congelan, un piso que congela y una avalancha que congela y aplasta.', ult: 'Era Glacial: congelas a todos los enemigos al activarlo; por 10 s, golpear a un enemigo congelado lo hace añicos con daño doble.' },
-    domo: { name: 'Fruta Dona', color: '#ffb3d9', tag: 'Un círculo de azúcar te protege.', ab: [{ n: 'Intercambio', cd: 4 }, { n: 'Levitación', cd: 8 }, { n: 'Hoja Gamma', cd: 13 }], desc: 'Aura dulce: intercambio dentro del círculo de azúcar que aturde, levitación que junta y aplasta enemigos, y Hoja Gamma sobre el enemigo más fuerte.', ult: 'Despertar dulce: tus ataques básicos lanzan cortes de azúcar de largo alcance que atraviesan enemigos por 12 s.' },
+    domo: { name: 'Fruta Dona', color: '#ffb3d9', tag: 'Puños de masa blanca te protegen.', ab: [{ n: 'Puño de masa', cd: 4 }, { n: 'Aplastar', cd: 8 }, { n: 'Tirón de masa', cd: 13 }], desc: 'Puño de masa que cae sobre el enemigo más cercano y lo congela; aplastar que atrapa y golpea a los enemigos cercanos; y tirón de masa hacia el enemigo más fuerte.', ult: 'Despertar de masa: tus ataques básicos lanzan cortes de masa de largo alcance que atraviesan enemigos por 12 s.' },
     luz: { name: 'Fruta Destello', color: '#fff3a0', tag: 'Eres rápido como la luz.', ab: [{ n: 'Rayo láser', cd: 4 }, { n: 'Lluvia de fotones', cd: 10 }, { n: 'Espejo de luz', cd: 12 }], desc: 'Láser amarillo que cruza toda la pantalla, lluvia de agujas de luz teledirigidas y espejo de luz para teletransportarte.', ult: 'Velocidad de la Luz: desapareces y reapareces golpeando solo a 3 enemigos por segundo con destellos cegadores mientras te mueves libre por 10 s.' },
     sol: { name: 'Fruta Sol Gigante', color: '#fff1b8', tag: 'Cuerpo de goma blanca y risa de sol.', ab: [{ n: 'Puño gigante', cd: 8 }, { n: 'Rayo atrapado', cd: 10 }, { n: 'Manos de tierra', cd: 16 }], desc: 'Sube y lanza un puño enorme que golpea a todos. Atrapa un rayo y pega a 5. Manos bajo tierra agarran a uno y le dan lluvia de golpes.', ult: 'te transformas, una patada gigante aplasta a todos y por 10 s eres más fuerte y veloz.' },
     alma: { name: 'Fruta Alma', color: '#ff8fd8', tag: 'Las almas de tus enemigos te devuelven la vida.', ab: [{ n: 'Sol Viviente', cd: 6 }, { n: 'Nube Tormenta', cd: 8 }, { n: 'Sable Emperatriz', cd: 12 }], ult: 'Almas que despiertan: un sol y una nube te acompañan y atacan a tu lado; los botones 4 y 5 cambian a ¡Alma o Vida! y Cañón Combinado.', desc: 'Sol que persigue y quema, nube que paraliza con rayos y un sable de fuego que cruza la pantalla. Los enemigos sueltan orbes de alma que curan.' },
@@ -1167,22 +1167,22 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     ],
     domo: [
       function () {
-        var inside = en.filter(function (e) { return !e.dead && !e.ship && Math.hypot(e.x - hero.x, e.y - hero.y) < 170 + e.r; });
-        var ox = hero.x, oy = hero.y, nx, ny;
-        if (inside.length) { var sw = inside[Math.floor(Math.random() * inside.length)]; nx = sw.x; ny = sw.y; sw.x = ox; sw.y = oy; }
-        else { var a0 = rnd(0, 6.28), rr = rnd(30, 165); nx = hero.x + Math.cos(a0) * rr; ny = hero.y + Math.sin(a0) * rr; }
-        hero.x = Math.max(38, Math.min(WW - 38, nx)); hero.y = Math.max(64, Math.min(WH - 48, ny));
-        fx.push({ k: 'line', x0: ox, y0: oy, x1: hero.x, y1: hero.y, t: 0.25, max: 0.25, c: '#9be7ff', w: 10 });
-        ring(hero.x, hero.y, 8, 170, 0.4, '#9be7ff', 6);
-        en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - hero.x, e.y - hero.y) < 170 + e.r) freeze(e, 1.5); });
+        var best = null, bd = 200;
+        en.forEach(function (e) { if (!e.dead && !e.ship) { var dd = Math.hypot(e.x - hero.x, e.y - hero.y); if (dd < bd) { bd = dd; best = e; } } });
+        if (!best) return false;
+        var px = best.x, py = best.y;
+        ring(px, py, 6, 80, 0.35, '#fff0f6', 8); burst(px, py, '#ffb3d9', 10);
+        en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - px, e.y - py) < 80 + e.r) { hitE(e, 4, e.x - px, e.y - py, 0.2); freeze(e, 1.0); } });
+        shake = Math.max(shake, 6);
+        say('¡Puño de masa!');
       },
       function () {
         var hit = 0;
         en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - hero.x, e.y - hero.y) < 170 + e.r) { hitE(e, 3, hero.x - e.x, hero.y - e.y, 0.3); hit++; } });
         if (!hit) return false;
-        ring(hero.x, hero.y, 10, 170, 0.4, '#9be7ff', 6);
+        ring(hero.x, hero.y, 10, 170, 0.4, '#ffb3d9', 6);
         delayed.push({ t: 1.0, f: function () {
-          ring(hero.x, hero.y, 12, 170, 0.4, '#cfefff', 8);
+          ring(hero.x, hero.y, 12, 170, 0.4, '#fff0f6', 8);
           en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - hero.x, e.y - hero.y) < 170 + e.r) hitE(e, 6, e.x - hero.x, e.y - hero.y, 0.3); });
           shake = Math.max(shake, 10);
         } });
