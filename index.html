@@ -66,6 +66,9 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   background: rgba(255,255,255,.08); color: var(--ink); border: 0; border-left: 6px solid var(--c); border-radius: 8px; padding: 8px 12px;
   box-shadow: none; display: block; width: 100%;
 }
+
+.card.hasfi { position: relative; padding-left: 74px; min-height: 66px; }
+.card .fi { position: absolute; left: 7px; top: 50%; width: 58px; height: 58px; margin-top: -29px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 .card:active { transform: scale(.98); box-shadow: none; }
 .card:disabled { opacity: .42; }
 .overlay.shop #cards { order: 2; }
@@ -177,6 +180,49 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     sol: { name: 'Fruta Dios del Sol', color: '#fff1b8', tag: 'Cuerpo de goma blanca y risa de sol.', ab: [{ n: 'Puño gigante', cd: 8 }, { n: 'Rayo atrapado', cd: 10 }, { n: 'Manos de tierra', cd: 16 }], desc: 'Sube y lanza un puño enorme que golpea a todos. Atrapa un rayo y pega a 5. Manos bajo tierra agarran a uno y le dan lluvia de golpes.', ult: 'te transformas, una patada gigante aplasta a todos y por 10 s eres más fuerte y veloz.' },
     alma: { name: 'Fruta Alma', color: '#ff8fd8', tag: 'Las almas de tus enemigos te devuelven la vida.', ab: [{ n: 'Sol Viviente', cd: 6 }, { n: 'Nube Tormenta', cd: 8 }, { n: 'Sable Emperatriz', cd: 12 }], ult: 'Almas que despiertan: un sol y una nube te acompañan y atacan a tu lado; los botones 4 y 5 cambian a ¡Alma o Vida! y Cañón Combinado.', desc: 'Sol que persigue y quema, nube que paraliza con rayos y un sable de fuego que cruza la pantalla. Los enemigos sueltan orbes de alma que curan.' },
   };
+
+  // Diseños de las frutas (iconos originales, SVG 64x64)
+  var SH = '<ellipse cx="32" cy="59" rx="17" ry="3.2" fill="rgba(0,0,0,.28)"/>';
+  function stem(c) { return '<path d="M32 15 C31 9 34 6 38 5" fill="none" stroke="#5a3a1c" stroke-width="3" stroke-linecap="round"/><path d="M36 9 C43 3 50 6 51 11 C45 14 39 13 36 9Z" fill="' + (c || '#5fcf6a') + '" stroke="#2f7a3a" stroke-width="1.5"/>'; }
+  var FRICON = {
+    resorte: SH + '<circle cx="32" cy="36" r="21" fill="#ff8fb0" stroke="#b83e68" stroke-width="2.5"/>' +
+      '<path d="M15 36 C15 30 49 30 49 36 C49 42 15 42 15 36 M17 27 C17 22 47 22 47 27 C47 32 17 32 17 27 M17 45 C17 40 47 40 47 45 C47 50 17 50 17 45" fill="none" stroke="#ffd6e3" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M22 24 C22 18 28 16 30 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>' + stem() +
+      '<path d="M44 12 c4 -3 8 0 5 4 c-2 3 -6 1 -4 -1" fill="none" stroke="#5fcf6a" stroke-width="2" stroke-linecap="round"/>',
+    rayo: SH + '<path d="M32 12 C48 12 54 28 48 42 C44 52 38 56 32 56 C26 56 20 52 16 42 C10 28 16 12 32 12Z" fill="#7fd6ff" stroke="#2a7fb0" stroke-width="2.5"/>' +
+      '<path d="M36 16 L25 35 L32 35 L27 52 L42 30 L34 30 L40 16Z" fill="#fff36b" stroke="#c99a00" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<path d="M20 22 C22 17 26 15 28 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>' + stem('#7be08a') +
+      '<path d="M50 20 l4 -3 M52 28 l5 0 M12 30 l-5 -1" stroke="#fff36b" stroke-width="2.2" stroke-linecap="round"/>',
+    sismo: SH + '<path d="M14 34 C12 20 22 12 33 12 C46 12 53 22 51 36 C50 48 42 56 32 56 C21 56 15 47 14 34Z" fill="#6a4bb8" stroke="#2c1a5e" stroke-width="2.5"/>' +
+      '<path d="M33 12 L29 24 L37 30 L28 40 L35 46 L31 56" fill="none" stroke="#e7d6ff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="M33 12 L29 24 L37 30 L28 40 L35 46 L31 56" fill="none" stroke="#b58cff" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<path d="M19 40 l-5 3 M47 24 l5 -3 M45 44 l5 4" stroke="#b58cff" stroke-width="2" stroke-linecap="round"/>' + stem('#8a6fd0'),
+    llama: SH + '<path d="M32 10 C38 20 52 26 51 40 C50 51 42 57 32 57 C22 57 14 51 13 40 C12 28 24 24 32 10Z" fill="#ff7a3d" stroke="#a8300f" stroke-width="2.5"/>' +
+      '<path d="M32 26 C36 33 43 36 42 44 C41 50 37 53 32 53 C27 53 23 50 22 44 C21 37 29 34 32 26Z" fill="#ffd04a"/>' +
+      '<path d="M32 38 C34 42 37 43 36 47 C35 50 29 50 28 47 C27 43 30 42 32 38Z" fill="#fff6c8"/>' +
+      '<path d="M32 10 C28 5 30 2 34 0 C35 4 38 6 36 10" fill="#ff7a3d" stroke="#a8300f" stroke-width="1.5"/>',
+    hielo: SH + '<path d="M32 8 L50 20 L50 42 L32 57 L14 42 L14 20Z" fill="#9be7ff" stroke="#3b86a8" stroke-width="2.5" stroke-linejoin="round"/>' +
+      '<path d="M32 8 L32 57 M14 20 L50 42 M50 20 L14 42" stroke="#e8fbff" stroke-width="1.6" opacity=".8"/>' +
+      '<path d="M32 8 L50 20 L32 30 L14 20Z" fill="#e8fbff" opacity=".7"/>' +
+      '<path d="M32 22 v20 M24 27 l16 10 M40 27 l-16 10" stroke="#2a7fb0" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M32 8 C30 3 33 1 36 2" fill="none" stroke="#3b86a8" stroke-width="2.5" stroke-linecap="round"/>',
+    domo: SH + '<circle cx="32" cy="35" r="22" fill="#e9b872" stroke="#a06a2c" stroke-width="2.5"/>' +
+      '<path d="M11 33 C11 18 22 11 32 11 C44 11 54 20 53 34 C50 30 47 36 43 31 C40 38 36 31 32 37 C28 31 24 38 21 32 C17 36 14 30 11 33Z" fill="#ffb3d9" stroke="#c0568f" stroke-width="2"/>' +
+      '<circle cx="32" cy="34" r="7" fill="#2a1a2e" stroke="#a06a2c" stroke-width="2"/>' +
+      '<path d="M20 22 l4 2 M40 19 l1 5 M46 28 l4 -1 M25 17 l-1 4 M16 30 l4 0 M38 26 l4 2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M44 22 l3 -3" stroke="#7fd6ff" stroke-width="2.4" stroke-linecap="round"/><path d="M22 28 l-1 -4" stroke="#ffe36b" stroke-width="2.4" stroke-linecap="round"/>' + stem(),
+    luz: SH + '<g stroke="#ffe36b" stroke-width="3" stroke-linecap="round"><path d="M32 3 v6 M32 55 v6 M3 32 h6 M55 32 h6 M11 11 l4 4 M49 49 l4 4 M53 11 l-4 4 M15 49 l-4 4"/></g>' +
+      '<circle cx="32" cy="32" r="19" fill="#fff3a0" stroke="#c9a400" stroke-width="2.5"/>' +
+      '<path d="M32 14 L36 28 L50 32 L36 36 L32 50 L28 36 L14 32 L28 28Z" fill="#fff" stroke="#e8c200" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '<circle cx="32" cy="32" r="4" fill="#ffd21a"/>',
+    alma: SH + '<path d="M32 9 C46 9 54 22 52 36 C51 46 46 52 42 52 C39 55 35 51 32 55 C29 51 25 55 22 52 C18 52 13 46 12 36 C10 22 18 9 32 9Z" fill="#ff8fd8" stroke="#a83d90" stroke-width="2.5"/>' +
+      '<ellipse cx="24" cy="30" rx="4.2" ry="6" fill="#4a1840"/><ellipse cx="40" cy="30" rx="4.2" ry="6" fill="#4a1840"/>' +
+      '<circle cx="25" cy="28" r="1.4" fill="#fff"/><circle cx="41" cy="28" r="1.4" fill="#fff"/>' +
+      '<path d="M26 41 C29 45 35 45 38 41" fill="none" stroke="#4a1840" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M32 9 C30 3 34 1 36 4 C38 8 34 9 32 9Z" fill="#c8f7ff" stroke="#5fb8d0" stroke-width="1.5"/>' +
+      '<path d="M18 18 C20 14 24 12 27 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>'
+  };
+  function frIcon(id) { return FRICON[id] ? '<svg class="fi" viewBox="0 0 64 64" aria-hidden="true">' + FRICON[id] + '</svg>' : ''; }
   var ALLY = {
     espada: { name: 'Aliado Espadachín', color: '#6fcf6f', desc: 'Persigue y corta a los enemigos cercanos.' },
     tirador: { name: 'Aliado Tirador', color: '#6fb7ff', desc: 'Dispara a distancia, incluso a los barcos.' },
@@ -1372,10 +1418,10 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   }
 
   // ---- Estados y menús
-  function card(title, color, line1, line2, fn) {
+  function card(title, color, line1, line2, fn, icon) {
     var b = document.createElement('button');
-    b.type = 'button'; b.className = 'card'; b.style.setProperty('--c', color);
-    b.innerHTML = '<b>' + title + '</b>' + line1 + (line2 ? '<em>' + line2 + '</em>' : '');
+    b.type = 'button'; b.className = 'card' + (icon ? ' hasfi' : ''); b.style.setProperty('--c', color);
+    b.innerHTML = (icon || '') + '<b>' + title + '</b>' + line1 + (line2 ? '<em>' + line2 + '</em>' : '');
     b.addEventListener('click', fn); $('cards').appendChild(b); return b;
   }
   function showOverlay(title, text) {
@@ -1384,7 +1430,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   function showFruits(title, text) {
     document.body.classList.remove('playing');
     showOverlay(title, text);
-    Object.keys(FR).forEach(function (id) { var f = FR[id]; card(f.name, f.color, f.tag, f.desc + ' · Despertar (tras 10 niveles con la fruta): ' + (f.ult || 'por 10 s eres más fuerte y veloz.'), function () { startGame(id); }); });
+    Object.keys(FR).forEach(function (id) { var f = FR[id]; card(f.name, f.color, f.tag, f.desc + ' · Despertar (tras 10 niveles con la fruta): ' + (f.ult || 'por 10 s eres más fuerte y veloz.'), function () { startGame(id); }, frIcon(id)); });
   }
   showFruits('Elige tu fruta', (best ? 'Mejor puntaje: ' + best + '. ' : '') + (bank ? 'Doblones guardados: ' + bank + '. ' : '') + 'Hunde los barcos para pasar de nivel. En cada nivel eliges una recompensa. En el nivel 15 despierta el Aura Soberana.');
 
@@ -1557,7 +1603,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     pool.slice(0, 3).forEach(function (o) {
       if (o.k === 'mut') card('Fruta mutante: ' + FR[o.id].name, FR[o.id].color, FR[o.id].desc, 'Temporal: 3 oleadas. Luego vuelves a ' + FR[fruitId].name + '.', function () {
         mutFruit = { back: fruitId, fw: fruitWaves, until: wave + 3 }; setFruit(o.id); say('¡Fruta mutante: ' + FR[o.id].name + '!'); openShop();
-      });
+      }, frIcon(o.id));
       else if (o.k === 'awake') card('Despertar adelantado', '#ffffff', 'Tu fruta ' + FR[fruitId].name + ' despierta ya: podrás usar el Despertar.', 'Llevas ' + fruitWaves + ' de 10 oleadas.', function () {
         fruitWaves = 10; say('¡Despertar listo!'); openShop();
       });
@@ -1597,7 +1643,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     shuffle(opts);
     opts.forEach(function (o) {
       if (o.k === 'ally') card(ALLY[o.id].name, ALLY[o.id].color, ALLY[o.id].desc, 'Aliados activos: ' + allies.length + ' de 3', function () { allies.push({ type: o.id, x: hero.x, y: hero.y, cdA: 0, heal: 16 }); next(); });
-      else if (o.k === 'fruit') card(FR[o.id].name, FR[o.id].color, FR[o.id].desc, 'Cambia tu fruta actual (' + FR[fruitId].name + '): la pierdes.', function () { setFruit(o.id); say('¡' + FR[o.id].name + '!'); next(); });
+      else if (o.k === 'fruit') card(FR[o.id].name, FR[o.id].color, FR[o.id].desc, 'Cambia tu fruta actual (' + FR[fruitId].name + '): la pierdes.', function () { setFruit(o.id); say('¡' + FR[o.id].name + '!'); next(); }, frIcon(o.id));
       else if (o.k === 'hp') card('Más salud', '#ff6a7a', 'Tu salud máxima sube 25 y te curas 40.', 'De ' + maxhp + ' a ' + (maxhp + 25), function () { maxhp += 25; hero.hp = Math.min(maxhp, hero.hp + 40); hud(); next(); });
       else card('Aura de Acero, nivel ' + (hakiLv + 1), '#8d99ae', 'Tus golpes pegan más fuerte, llegan más lejos y esquivas más ataques.', 'Ahora nivel ' + hakiLv + ' de 10', function () { hakiLv++; hud(); say('Aura de Acero nivel ' + hakiLv); next(); });
     });
