@@ -89,6 +89,11 @@ button[hidden] { display: none !important; }
   position: relative; overflow: hidden; padding: 10px 2px; font-family: var(--f-body); font-weight: 800; font-size: .72rem; letter-spacing: 0;
   line-height: 1.15; background: #2a4a5e; color: var(--ink); box-shadow: 0 4px 0 #17303f; user-select: none; -webkit-user-select: none; touch-action: none; min-height: 60px;
 }
+.abil button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 76px; }
+.abil button .ai { display: block; width: 30px; height: 30px; flex: none; position: relative; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.abil button .ai:empty { display: none; }
+.abil button .ai svg { width: 100%; height: 100%; display: block; }
+.abil button span { text-align: center; }
 .abil button::before { content: ""; position: absolute; inset: 0; background: var(--pc, #888); opacity: .5; transform-origin: left; transform: scaleX(var(--ready, 0)); }
 .abil button span { position: relative; display: block; }
 .abil button.ready { color: #1b1206; }
@@ -129,12 +134,12 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   </div>
 
   <div class="abil">
-    <button type="button" id="a0"><span id="t0"></span></button>
-    <button type="button" id="a1"><span id="t1"></span></button>
-    <button type="button" id="a2"><span id="t2"></span></button>
-    <button type="button" id="a3"><span id="t3"></span></button>
-    <button type="button" id="a4" class="locked"><span id="t4"></span></button>
-    <button type="button" id="a5" class="locked"><span id="t5"></span></button>
+    <button type="button" id="a0"><i class="ai" id="i0"></i><span id="t0"></span></button>
+    <button type="button" id="a1"><i class="ai" id="i1"></i><span id="t1"></span></button>
+    <button type="button" id="a2"><i class="ai" id="i2"></i><span id="t2"></span></button>
+    <button type="button" id="a3"><i class="ai" id="i3"></i><span id="t3"></span></button>
+    <button type="button" id="a4" class="locked"><i class="ai" id="i4"></i><span id="t4"></span></button>
+    <button type="button" id="a5" class="locked"><i class="ai" id="i5"></i><span id="t5"></span></button>
   </div>
   <p class="help">Joystick abajo a la izquierda (o toca en cualquier parte y arrastra). Teclado: flechas o WASD y teclas 1 a 5. Cada nivel superado te da una recompensa y abre la tienda. Toca la pantalla para saltar una animación.</p>
 </main>
@@ -2027,6 +2032,73 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     }
   }
 
+
+  // Iconos de habilidades (SVG 64x64, trazo oscuro para que se vean sobre cualquier color)
+  var K = '#241a2e';
+  function fist(f, extra) { return '<g fill="' + f + '" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"><rect x="15" y="24" width="32" height="26" rx="9"/><circle cx="21" cy="24" r="5.5"/><circle cx="30" cy="21" r="5.5"/><circle cx="39" cy="21" r="5.5"/><circle cx="46" cy="25" r="4.8"/><ellipse cx="13" cy="38" rx="5" ry="7"/></g>' + (extra || ''); }
+  function bolt(x, y, k, f) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M14 0 L2 20 L10 20 L5 38 L22 14 L13 14 L19 0Z" fill="' + (f || '#fff36b') + '" stroke="' + K + '" stroke-width="' + (3 / k).toFixed(1) + '" stroke-linejoin="round"/>'; }
+  function star4(x, y, r, f) { return '<path d="M' + x + ' ' + (y - r) + ' L' + (x + r * .3) + ' ' + (y - r * .3) + ' L' + (x + r) + ' ' + y + ' L' + (x + r * .3) + ' ' + (y + r * .3) + ' L' + x + ' ' + (y + r) + ' L' + (x - r * .3) + ' ' + (y + r * .3) + ' L' + (x - r) + ' ' + y + ' L' + (x - r * .3) + ' ' + (y - r * .3) + 'Z" fill="' + f + '" stroke="' + K + '" stroke-width="2.4" stroke-linejoin="round"/>'; }
+  var flame = function (x, y, k) { return '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M16 0 C20 10 30 14 30 26 C30 35 24 40 16 40 C8 40 2 35 2 26 C2 16 12 12 16 0Z" fill="#ff7a3d" stroke="' + K + '" stroke-width="' + (3 / k).toFixed(1) + '" stroke-linejoin="round"/><path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" d="M16 16 C19 22 23 24 23 30 C23 34 20 37 16 37 C12 37 9 34 9 30 C9 24 14 22 16 16Z" fill="#ffd04a"/>'; };
+  var ABICON = {
+    resorte: [
+      '<g fill="#ff8fb0" stroke="' + K + '" stroke-width="3"><circle cx="14" cy="32" r="6"/><circle cx="31" cy="32" r="8"/><circle cx="52" cy="32" r="10"/></g><path d="M8 20 h10 M12 44 h12 M26 18 h12" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M8 14 L22 50 L34 22 L46 50 L56 30" fill="none" stroke="' + K + '" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 14 L22 50 L34 22 L46 50 L56 30" fill="none" stroke="#ffd6e3" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 7"/><circle cx="52" cy="22" r="8" fill="#ff8fb0" stroke="' + K + '" stroke-width="3"/>',
+      '<path d="M18 28 C18 22 46 22 46 28 C46 34 18 34 18 28 M18 38 C18 32 46 32 46 38 C46 44 18 44 18 38" fill="none" stroke="' + K + '" stroke-width="8" stroke-linecap="round"/><path d="M18 28 C18 22 46 22 46 28 C46 34 18 34 18 28 M18 38 C18 32 46 32 46 38 C46 44 18 44 18 38" fill="none" stroke="#ffb3c8" stroke-width="3.4" stroke-linecap="round"/><path d="M32 4 v12 M26 11 l6 7 l6 -7" fill="none" stroke="' + K + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="50" width="40" height="8" rx="4" fill="#ff8fb0" stroke="' + K + '" stroke-width="3"/>'
+    ],
+    rayo: [
+      '<path d="M6 46 C14 30 20 52 28 36 C36 20 42 40 50 26" fill="none" stroke="' + K + '" stroke-width="9" stroke-linecap="round"/><path d="M6 46 C14 30 20 52 28 36 C36 20 42 40 50 26" fill="none" stroke="#7fd6ff" stroke-width="4" stroke-linecap="round"/><path d="M46 22 C46 12 60 12 60 22 C60 30 54 32 50 30Z" fill="#7fd6ff" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><circle cx="54" cy="21" r="2.4" fill="#fff36b" stroke="' + K + '" stroke-width="1.6"/><path d="M48 14 l-2 -8 M56 12 l3 -7" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M4 32 H60" stroke="' + K + '" stroke-width="9" stroke-linecap="round"/><path d="M4 32 H60" stroke="#c9f0ff" stroke-width="4" stroke-linecap="round"/>' + bolt(21, 10, 1.2),
+      '<path d="M16 34 C6 34 6 20 17 20 C19 10 34 8 38 18 C50 14 58 28 48 34Z" fill="#9fb4c8" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/>' + bolt(12, 30, .55) + bolt(26, 33, .7) + bolt(41, 30, .55)
+    ],
+    sismo: [
+      fist('#8e6ad8', '<path d="M4 56 L16 52 L26 58 L38 52 L50 58 L60 54" fill="none" stroke="' + K + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'),
+      '<circle cx="32" cy="32" r="26" fill="#9a6bf0" stroke="' + K + '" stroke-width="3"/><circle cx="32" cy="32" r="19" fill="#4b2b92"/><circle cx="32" cy="32" r="12" fill="#1b0f3a"/><circle cx="32" cy="32" r="5" fill="#05020d"/><path d="M32 8 C48 10 56 26 50 40" fill="none" stroke="#e7d6ff" stroke-width="2.6" stroke-linecap="round"/>',
+      '<path d="M4 56 C4 30 18 12 40 10 C34 16 36 22 44 22 C52 22 58 30 58 56Z" fill="#6a4bb8" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><path d="M10 56 C10 42 18 32 28 30 C24 36 28 40 34 40" fill="none" stroke="#e7d6ff" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="30" r="2.4" fill="#e7d6ff"/><circle cx="50" cy="40" r="2" fill="#e7d6ff"/>'
+    ],
+    llama: [
+      fist('#ff8a4a') + flame(40, 0, .75),
+      '<g stroke="' + K + '" stroke-width="3"><path d="M14 4 L20 24" stroke-width="7" stroke-linecap="round"/><path d="M14 4 L20 24" stroke="#ff9a4a" stroke-width="3" stroke-linecap="round"/><path d="M34 14 L40 38" stroke-width="7" stroke-linecap="round"/><path d="M34 14 L40 38" stroke="#ff9a4a" stroke-width="3" stroke-linecap="round"/><path d="M50 2 L55 20" stroke-width="7" stroke-linecap="round"/><path d="M50 2 L55 20" stroke="#ff9a4a" stroke-width="3" stroke-linecap="round"/></g><circle cx="21" cy="30" r="7" fill="#ff7a3d" stroke="' + K + '" stroke-width="3"/><circle cx="41" cy="46" r="8" fill="#ffb02e" stroke="' + K + '" stroke-width="3"/><circle cx="55" cy="28" r="6" fill="#ff7a3d" stroke="' + K + '" stroke-width="3"/>',
+      '<g stroke="#ffb02e" stroke-width="4" stroke-linecap="round"><path d="M32 2 v8 M32 54 v8 M2 32 h8 M54 32 h8 M10 10 l6 6 M48 48 l6 6 M54 10 l-6 6 M16 48 l-6 6"/></g><circle cx="32" cy="32" r="18" fill="#ff7a3d" stroke="' + K + '" stroke-width="3"/><circle cx="32" cy="32" r="11" fill="#ffd04a"/><circle cx="32" cy="32" r="5" fill="#fff6c8"/>'
+    ],
+    hielo: [
+      '<g stroke="' + K + '" stroke-width="3" stroke-linejoin="round" fill="#bdf0ff"><path d="M6 58 L10 36 L28 8 L26 40Z" transform="translate(0 0)"/><path d="M26 60 L30 40 L46 12 L46 44Z"/><path d="M44 60 L50 44 L60 24 L58 52Z"/></g><path d="M28 8 L26 40 M46 12 L46 44" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+      '<ellipse cx="32" cy="38" rx="28" ry="17" fill="#9be7ff" stroke="' + K + '" stroke-width="3"/><path d="M12 34 L24 38 L18 46 M32 22 L30 34 L40 40 M50 32 L42 40 L48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 4 v16 M24 9 l16 6 M40 9 l-16 6" stroke="' + K + '" stroke-width="3.4" stroke-linecap="round"/>',
+      '<path d="M2 58 L26 10 L36 28 L42 18 L62 58Z" fill="#8aa0b6" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><path d="M26 10 L18 26 L24 22 L28 30 L34 24 L36 28 L30 16Z" fill="#fff" stroke="' + K + '" stroke-width="2" stroke-linejoin="round"/><path d="M42 18 L38 30 L46 28 L44 38 L52 36 L62 58 L40 58 L48 44" fill="#e8fbff" stroke="' + K + '" stroke-width="2.4" stroke-linejoin="round"/>'
+    ],
+    domo: [
+      fist('#fff4e6', '<path d="M6 14 h8 M4 24 h8" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>'),
+      '<g transform="translate(0 -6)">' + fist('#fff4e6') + '</g><ellipse cx="32" cy="56" rx="26" ry="6" fill="#ffb3d9" stroke="' + K + '" stroke-width="3"/><path d="M4 48 l6 3 M60 48 l-6 3 M32 46 v3" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
+      '<g transform="translate(0 -6) scale(.55)">' + fist('#fff4e6') + '</g><g transform="translate(30 4) scale(.55)">' + fist('#fff4e6') + '</g><g transform="translate(8 30) scale(.55)">' + fist('#fff4e6') + '</g><path d="M40 2 v6 M6 28 v6 M52 46 v6" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>'
+    ],
+    luz: [
+      '<path d="M2 32 H62" stroke="' + K + '" stroke-width="12" stroke-linecap="round"/><path d="M2 32 H62" stroke="#fff3a0" stroke-width="6" stroke-linecap="round"/><path d="M2 32 H62" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' + star4(14, 32, 13, '#fff'),
+      star4(18, 16, 11, '#fff3a0') + star4(44, 24, 14, '#ffe36b') + star4(26, 48, 12, '#fff3a0') + star4(54, 52, 7, '#fff') + '<path d="M8 4 l-3 8 M36 4 l-3 8" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M32 4 L52 32 L32 60 L12 32Z" fill="#c9f0ff" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><path d="M32 4 L32 60 M12 32 H52" stroke="#fff" stroke-width="2.4"/><path d="M4 12 L18 24 M60 12 L46 24 M4 52 L18 40 M60 52 L46 40" stroke="#ffe36b" stroke-width="4" stroke-linecap="round"/>'
+    ],
+    alma: [
+      '<g stroke="#ff9d6b" stroke-width="4" stroke-linecap="round"><path d="M32 2 v8 M32 54 v8 M2 32 h8 M54 32 h8 M10 10 l6 6 M48 48 l6 6 M54 10 l-6 6 M16 48 l-6 6"/></g><path d="M32 12 C46 12 52 24 50 36 C49 44 45 48 42 48 C39 51 35 47 32 51 C29 47 25 51 22 48 C19 48 15 44 14 36 C12 24 18 12 32 12Z" fill="#ffd1f0" stroke="' + K + '" stroke-width="3"/><circle cx="25" cy="30" r="3.4" fill="' + K + '"/><circle cx="39" cy="30" r="3.4" fill="' + K + '"/><path d="M26 38 C29 42 35 42 38 38" fill="none" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M16 34 C6 34 6 20 17 20 C19 10 34 8 38 18 C50 14 58 28 48 34Z" fill="#7a4a9a" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><path d="M22 22 C28 20 32 26 28 30" fill="none" stroke="#ffb3e8" stroke-width="3" stroke-linecap="round"/>' + bolt(22, 30, .6, '#ffb3e8') + bolt(38, 30, .6, '#ffb3e8') + '<path d="M16 54 C20 50 22 56 26 52 M34 56 C38 52 40 58 44 54" fill="none" stroke="#c8f7ff" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M8 56 L44 20" stroke="' + K + '" stroke-width="12" stroke-linecap="round"/><path d="M8 56 L44 20" stroke="#ffd1f0" stroke-width="6" stroke-linecap="round"/><path d="M44 20 L56 6 L58 8 L54 20Z" fill="#fff" stroke="' + K + '" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 34 L30 50" stroke="' + K + '" stroke-width="9" stroke-linecap="round"/><path d="M14 34 L30 50" stroke="#ff8fd8" stroke-width="4" stroke-linecap="round"/><circle cx="8" cy="56" r="4.5" fill="#ff8fd8" stroke="' + K + '" stroke-width="3"/>'
+    ]
+  };
+  var ABGEN = {
+    c: '<rect x="8" y="30" width="38" height="16" rx="7" fill="#6b7280" stroke="' + K + '" stroke-width="3" transform="rotate(-18 27 38)"/><circle cx="14" cy="46" r="9" fill="#4b5563" stroke="' + K + '" stroke-width="3"/><circle cx="52" cy="20" r="6" fill="#ffd04a" stroke="' + K + '" stroke-width="3"/><path d="M44 12 l-4 -6 M54 8 l3 -5" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
+    aura: '<path d="M6 46 L10 18 L22 32 L32 12 L42 32 L54 18 L58 46Z" fill="#ffd04a" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="46" width="52" height="9" rx="3" fill="#e0a21b" stroke="' + K + '" stroke-width="3"/><circle cx="10" cy="16" r="3.4" fill="#ff5f7a" stroke="' + K + '" stroke-width="2"/><circle cx="32" cy="10" r="3.4" fill="#7fd6ff" stroke="' + K + '" stroke-width="2"/><circle cx="54" cy="16" r="3.4" fill="#ff5f7a" stroke="' + K + '" stroke-width="2"/>',
+    wake: star4(32, 32, 28, '#fff3a0') + '<circle cx="32" cy="32" r="6" fill="#ff9a4a" stroke="' + K + '" stroke-width="2.4"/>',
+    dive: '<path d="M44 4 L26 32 L36 32 L28 60 L52 26 L40 26 L50 4Z" transform="rotate(-20 40 32)" fill="#fff36b" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><path d="M6 20 h14 M4 34 h12 M10 48 h12" stroke="' + K + '" stroke-width="3.4" stroke-linecap="round"/>',
+    soul: '<path d="M32 8 C46 8 52 22 50 36 C49 46 45 50 42 50 C39 53 35 49 32 53 C29 49 25 53 22 50 C19 50 15 46 14 36 C12 22 18 8 32 8Z" fill="#ffd1f0" stroke="' + K + '" stroke-width="3"/><circle cx="25" cy="28" r="3.4" fill="' + K + '"/><circle cx="39" cy="28" r="3.4" fill="' + K + '"/><path d="M26 37 C29 41 35 41 38 37" fill="none" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/><path d="M52 10 l4 -6 M56 18 l6 -2" stroke="#c8f7ff" stroke-width="3" stroke-linecap="round"/>'
+  };
+  function abIconKey(i, am, dv5) {
+    if (am) return i === 3 ? 'soul' : 'c';
+    if (dv5) return 'dive';
+    if (i === 3) return 'c'; if (i === 4) return 'aura'; if (i === 5) return 'wake';
+    return ABICON[fruitId] ? fruitId + i : '';
+  }
+  function abIconSvg(k) {
+    var svg = ABGEN[k] || (k ? ABICON[k.slice(0, -1)][+k.slice(-1)] : '');
+    return svg ? '<svg viewBox="0 0 64 64" aria-hidden="true">' + svg + '</svg>' : '';
+  }
+  var icoKeys = [];
   function abUi() {
     for (var i = 0; i < 6; i++) {
       var am = i >= 3 && i <= 4 && form && form.id === 'alma';
@@ -2036,6 +2108,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       var locked = (!am && ((i === 4 && !conq) || (i === 5 && !dv5 && fruitWaves < 10))) || (i < 3 && inAura());
       var s = name + (locked && i < 3 ? ' · bloqueado' : !locked && cdi > 0 ? ' · ' + Math.ceil(cdi) + 's' : '');
       var btn = $('a' + i);
+      var ik = abIconKey(i, am, dv5); if (ik !== icoKeys[i]) { icoKeys[i] = ik; $('i' + i).innerHTML = abIconSvg(ik); }
       if (s !== strs[i]) { strs[i] = s; $('t' + i).textContent = (i + 1) + '. ' + s; btn.classList.toggle('ready', !locked && cdi <= 0); btn.classList.toggle('locked', locked); }
       btn.style.setProperty('--ready', locked ? '0' : (cdi > 0 ? 1 - cdi / cmx : 1).toFixed(2));
     }
