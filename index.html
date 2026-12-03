@@ -140,7 +140,18 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('cv'), ctx = cv.getContext('2d');
-  ctx.scale(2, 2);
+  // Alta calidad: el lienzo se dibuja a la resolución real de la pantalla (hasta 3x)
+  var QL = 0;
+  function setQuality() {
+    var rc = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    var q = Math.max(2, Math.min(3, Math.ceil((rc.width || 360) * dpr / 360 - 0.05)));
+    if (q === QL) return;
+    QL = q; cv.width = 360 * q; cv.height = 560 * q; ctx.setTransform(q, 0, 0, q, 0, 0);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  }
+  setQuality();
+  window.addEventListener('resize', setQuality); window.addEventListener('orientationchange', setQuality);
+  if (window.ResizeObserver) new ResizeObserver(setQuality).observe(cv);
   var W = 360, H = 560, WW = 760, WH = 1040, JX = 62, JY = H - 72, JR = 46, cam = { x: 0, y: 0 };
 
   var FR = {
