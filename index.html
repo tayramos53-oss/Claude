@@ -140,18 +140,30 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('cv'), ctx = cv.getContext('2d');
-  // Alta calidad: el lienzo se dibuja a la resolución real de la pantalla (hasta 3x)
-  var QL = 0;
+  // Calidad adaptativa: empieza en 2x y baja sola si el celular va lento (evita el lag)
+  var QL = 0, QAUTO = 2;
   function setQuality() {
     var rc = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    var q = Math.max(2, Math.min(3, Math.ceil((rc.width || 360) * dpr / 360 - 0.05)));
+    var need = Math.ceil((rc.width || 360) * dpr / 360 - 0.05);
+    var q = Math.max(1.25, Math.min(QAUTO, need));
     if (q === QL) return;
-    QL = q; cv.width = 360 * q; cv.height = 560 * q; ctx.setTransform(q, 0, 0, q, 0, 0);
+    QL = q; cv.width = Math.round(360 * q); cv.height = Math.round(560 * q);
+    ctx.setTransform(cv.width / 360, 0, 0, cv.height / 560, 0, 0);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   }
   setQuality();
   window.addEventListener('resize', setQuality); window.addEventListener('orientationchange', setQuality);
   if (window.ResizeObserver) new ResizeObserver(setQuality).observe(cv);
+  var perfN = 0, perfSum = 0, perfWarm = 90;
+  function perfWatch(raw) {
+    if (perfWarm > 0) { perfWarm--; return; }
+    if (raw > 600) return;
+    perfSum += raw; perfN++;
+    if (perfN >= 60) {
+      var avg = perfSum / perfN; perfN = 0; perfSum = 0;
+      if (avg > 22 && QL > 1.25) { QAUTO = QL > 1.6 ? 1.5 : 1.25; perfWarm = 60; setQuality(); }
+    }
+  }
   var W = 360, H = 560, WW = 760, WH = 1040, JX = 62, JY = H - 72, JR = 46, cam = { x: 0, y: 0 };
 
   var FR = {
@@ -2125,15 +2137,17 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     // mar con profundidad
     var g = ctx.createLinearGradient(0, 0, 0, WH);
     g.addColorStop(0, '#0d4059'); g.addColorStop(0.5, '#126585'); g.addColorStop(1, '#1b7ea0');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH);
+    ctx.fillStyle = g; ctx.fillRect(cam.x - 24, cam.y - 24, W + 48, H + 48);
     var sg = ctx.createRadialGradient(WW / 2, WH / 2, 200, WW / 2, WH / 2, 720);
-    sg.addColorStop(0, 'rgba(90,210,225,0)'); sg.addColorStop(1, 'rgba(90,210,225,.2)'); ctx.fillStyle = sg; ctx.fillRect(0, 0, WW, WH);
+    sg.addColorStop(0, 'rgba(90,210,225,0)'); sg.addColorStop(1, 'rgba(90,210,225,.2)'); ctx.fillStyle = sg; ctx.fillRect(cam.x - 24, cam.y - 24, W + 48, H + 48);
     for (var L = 0; L < 2; L++) {
       ctx.strokeStyle = L ? 'rgba(217,241,238,.08)' : 'rgba(217,241,238,.16)'; ctx.lineWidth = L ? 3 : 2;
       var off = (t * (L ? 14 : 25)) % 40;
-      for (y = -40 + off; y < WH; y += 40) {
+      var y0 = -40 + off; while (y0 < cam.y - 50) y0 += 40;
+      var xa = Math.max(0, Math.floor((cam.x - 12) / 12) * 12), xb = Math.min(WW, cam.x + W + 12);
+      for (y = y0; y < WH && y < cam.y + H + 50; y += 40) {
         ctx.beginPath();
-        for (x = 0; x <= WW; x += 12) { var yy = y + Math.sin((x + y * 1.7) * 0.05 + t * (L ? -0.6 : 0.8)) * (L ? 6 : 4); if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); }
+        for (x = xa; x <= xb; x += 12) { var yy = y + Math.sin((x + y * 1.7) * 0.05 + t * (L ? -0.6 : 0.8)) * (L ? 6 : 4); if (x === xa) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); }
         ctx.stroke();
       }
     }
@@ -3501,7 +3515,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   }
 
   function loop(now) {
-    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    var dt = Math.min(0.05, (now - last) / 1000); perfWatch(now - last); last = now;
     if (hitStop > 0) { hitStop -= dt; }
     else if (state === 'play') {
       var sdt = dt; if (slowT > 0) { slowT -= dt; sdt = dt * 0.35; }
