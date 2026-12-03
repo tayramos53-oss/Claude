@@ -180,7 +180,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     sismo: { name: 'Fruta Sombra Sísmica', color: '#9a6bf0', tag: 'Terremotos envueltos en oscuridad.', ab: [{ n: 'Puño sísmico', cd: 6 }, { n: 'Agujero negro', cd: 10 }, { n: 'Tsunami de oscuridad', cd: 18 }], desc: 'Puño sísmico que atrae a los enemigos al centro antes de golpearlos, agujero negro y tsunami de oscuridad.', ult: 'Cataclismo Oscuro: la arena tiembla sin parar y ralentiza a los enemigos, creces, y cada golpe básico abre una mini-grieta sísmica por 10 s.' },
     llama: { name: 'Fruta Llama', color: '#ff7a3d', tag: 'Dominas el fuego.', ab: [{ n: 'Puño de fuego', cd: 4 }, { n: 'Lluvia de brasas', cd: 10 }, { n: 'Gran sol de fuego', cd: 16 }], desc: 'Columna de fuego que deja rastro quemante, lluvia de brasas que deja fuego en el suelo y un gran sol de fuego al centro.', ult: 'Emperador Ígneo: te rodeas de un aro de fuego que quema a quien se acerque, y los enemigos derrotados explotan con fuego contra sus compañeros por 10 s.' },
     hielo: { name: 'Fruta Escarcha', color: '#9be7ff', tag: 'Congelas todo a tu paso.', ab: [{ n: 'Lanzas de hielo', cd: 4 }, { n: 'Piso congelado', cd: 10 }, { n: 'Avalancha', cd: 17 }], desc: 'Lanzas que atraviesan y congelan, un piso que congela y una avalancha que congela y aplasta.', ult: 'Era Glacial: congelas a todos los enemigos al activarlo; por 10 s, golpear a un enemigo congelado lo hace añicos con daño doble.' },
-    domo: { name: 'Fruta Dona', color: '#ffb3d9', tag: 'Puños de masa blanca te protegen.', ab: [{ n: 'Puño de masa', cd: 4 }, { n: 'Aplastar', cd: 8 }, { n: 'Lluvia de puños', cd: 13 }], desc: 'Puño de masa que cae sobre el enemigo más cercano y lo congela; aplastar que atrapa y golpea a los enemigos cercanos; y lluvia de puños: varios brazos de masa caen sobre el enemigo más fuerte.', ult: 'Despertar de masa: tus ataques básicos lanzan cortes de masa de largo alcance que atraviesan enemigos por 12 s.' },
+    domo: { name: 'Fruta Dona', color: '#ffb3d9', tag: 'Puños de masa blanca te protegen.', ab: [{ n: 'Dominio de masa', cd: 12 }, { n: 'Cerbero de masa', cd: 16 }, { n: 'Espejos del mañana', cd: 14 }], desc: 'Dominio de masa: creas un campo de masa donde tú te curas y los enemigos se ralentizan y reciben golpes de columnas. Cerbero de masa: un monstruo de tres cabezas que muerde, inmoviliza y te cura, y se come los disparos. Espejos del mañana: ves dónde estarán los enemigos y la masa golpea ahí antes de que lleguen.', ult: 'Despertar de masa: tus ataques básicos lanzan cortes de masa de largo alcance que atraviesan enemigos por 12 s.' },
     luz: { name: 'Fruta Destello', color: '#fff3a0', tag: 'Eres rápido como la luz.', ab: [{ n: 'Rayo láser', cd: 4 }, { n: 'Lluvia de fotones', cd: 10 }, { n: 'Espejo de luz', cd: 12 }], desc: 'Láser amarillo que cruza toda la pantalla, lluvia de agujas de luz teledirigidas y espejo de luz para teletransportarte.', ult: 'Velocidad de la Luz: desapareces y reapareces golpeando solo a 3 enemigos por segundo con destellos cegadores mientras te mueves libre por 10 s.' },
     sol: { name: 'Fruta Dios del Sol', color: '#fff1b8', tag: 'Cuerpo de goma blanca y risa de sol.', ab: [{ n: 'Puño gigante', cd: 8 }, { n: 'Rayo atrapado', cd: 10 }, { n: 'Ráfaga de puños gigantes', cd: 16 }], desc: 'Sube y lanza un puño enorme que golpea a todos. Atrapa un rayo y pega a 5. Ráfaga de puños gigantes que aplasta a TODOS los enemigos sin parar y termina con un puñetazo enorme.', ult: 'te transformas, una patada gigante aplasta a todos y por 10 s eres más fuerte y veloz.' },
     alma: { name: 'Fruta Alma', color: '#ff8fd8', tag: 'Las almas de tus enemigos te devuelven la vida.', ab: [{ n: 'Sol Viviente', cd: 6 }, { n: 'Nube Tormenta', cd: 8 }, { n: 'Sable Emperatriz', cd: 12 }], ult: 'Almas que despiertan: un sol y una nube te acompañan y atacan a tu lado; los botones 4 y 5 cambian a ¡Alma o Vida! y Cañón Combinado.', desc: 'Sol que persigue y quema, nube que paraliza con rayos y un sable de fuego que cruza la pantalla. Los enemigos sueltan orbes de alma que curan.' },
@@ -287,7 +287,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     maxhp = 100; hero = { x: WW / 2, y: WH / 2 + 40, hp: 100, inv: 0, bal: 0, boost: 0, fx: 0, fy: -1, air: 0 };
     cam.x = Math.max(0, Math.min(WW - W, hero.x - W / 2)); cam.y = Math.max(0, Math.min(WH - H, hero.y - H / 2)); grabs = [];
     gold = 0; hullLv = 0; fruitLv = 0; refLv = 0; cannonLv = 0; recruits = 0; shopMsg = ''; cine = null; form = null;
-    en = []; eb = []; drops = []; fx = []; parts = []; cracks = []; wells = []; rings = []; markers = []; shells = []; zones = []; allies = []; allyB = [];
+    en = []; eb = []; drops = []; fx = []; parts = []; cracks = []; wells = []; rings = []; markers = []; shells = []; zones = []; allies = []; allyB = []; domain = null; cerb = null; mirr = null;
     storm = 0; quake = 0; dark = 0; shake = 0; flash = 0; wave = 0; queue = []; spawnT = 0; restT = null; score = 0;
     keys = {}; rbs = []; delayed = []; guns = []; tsu = []; avs = []; suns = []; nd = []; alS = []; nbs = []; almaCd = [0, 0]; choqueT = 15; pops = []; evt = null; hitStop = 0; stats = { kills: 0, dmg: 0, ab: {} }; biome = 0; lava = []; gmarks = []; bHm = []; bTrl = []; bTor = []; atkT = 0; orbT = 8; toast = null; hakiLv = 0; conq = false; scn = null; rogueQ = false; mutFruit = null; shieldHits = 0; medUsed = false; slowT = 0; reyT = 12; sumList = []; mastery = { obs: false, arm: false, rey: false };
     joy.on = false; joy.dx = 0; joy.dy = 0;
@@ -1251,46 +1251,22 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     ],
     domo: [
       function () {
-        var best = null, bd = 200;
-        en.forEach(function (e) { if (!e.dead && !e.ship) { var dd = Math.hypot(e.x - hero.x, e.y - hero.y); if (dd < bd) { bd = dd; best = e; } } });
-        if (!best) return false;
-        var px = best.x, py = best.y;
-        fx.push({ k: 'fist', x: px, y: py, t: 0.4, max: 0.4 });
-        delayed.push({ t: 0.36, f: function () {
-          ring(px, py, 6, 80, 0.35, '#fff0f6', 8); burst(px, py, '#ffb3d9', 12);
-          en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - px, e.y - py) < 80 + e.r) { hitE(e, 4, e.x - px, e.y - py, 0.2); freeze(e, 1.0); } });
-          shake = Math.max(shake, 8);
-        } });
-        say('¡Puño de masa!');
+        if (!en.length) return false;
+        domain = { x: hero.x, y: hero.y, r: 200, t: 7, max: 7, tick: 0.2, pt: 0.15, pil: [] };
+        ring(hero.x, hero.y, 10, 230, 0.5, '#fff0f6', 10); burst(hero.x, hero.y, '#ffb3d9', 14); flash = 0.25; shake = Math.max(shake, 10);
+        say('¡Dominio de masa!');
       },
       function () {
-        var hit = 0;
-        en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - hero.x, e.y - hero.y) < 170 + e.r) { hitE(e, 3, hero.x - e.x, hero.y - e.y, 0.3); hit++; } });
-        if (!hit) return false;
-        ring(hero.x, hero.y, 10, 170, 0.4, '#ffb3d9', 6);
-        delayed.push({ t: 1.0, f: function () {
-          ring(hero.x, hero.y, 12, 170, 0.4, '#fff0f6', 8);
-          en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - hero.x, e.y - hero.y) < 170 + e.r) hitE(e, 6, e.x - hero.x, e.y - hero.y, 0.3); });
-          shake = Math.max(shake, 10);
-        } });
+        if (!en.length) return false;
+        cerb = { x: hero.x, y: hero.y - 26, t: 9, max: 9, a: 0.3, b: 0.9, c: 1.6, dir: -1.57, age: 0, bite: 0 };
+        ring(hero.x, hero.y - 20, 8, 90, 0.4, '#fff0f6', 8); burst(hero.x, hero.y - 20, '#ffffff', 12); shake = Math.max(shake, 6);
+        say('¡Cerbero de masa!');
       },
       function () {
-        var best = null;
-        en.forEach(function (e) { if (!e.dead && !e.ship && (!best || e.max > best.max)) best = e; });
-        if (!best) return false;
-        var px = best.x, py = best.y;
-        say('¡Lluvia de puños!');
-        for (var k = 0; k < 8; k++) (function (q) {
-          delayed.push({ t: 0.12 * q, f: function () {
-            var ix = px + rnd(-30, 30), iy = py + rnd(-30, 30);
-            fx.push({ k: 'arm', x: ix, y: iy, sx: ix + (q % 2 ? 1 : -1) * rnd(40, 140), sy: iy - rnd(220, 300), t: 0.45, max: 0.45 });
-            delayed.push({ t: 0.18, f: function () {
-              ring(ix, iy, 8, 80, 0.35, '#ffffff', 6); burst(ix, iy, '#ffffff', 10); burst(ix, iy, '#4d6dff', 5);
-              en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - ix, e.y - iy) < 80 + e.r) hitE(e, 3, e.x - ix, e.y - iy, 0.15); });
-              shake = Math.max(shake, 7);
-            } });
-          } });
-        })(k);
+        if (!en.length) return false;
+        mirr = { t: 6, max: 6, tick: 0.15, marks: [] };
+        ring(hero.x, hero.y, 8, 120, 0.4, '#c8f0ff', 8);
+        say('¡Espejos del mañana!');
       }
     ],
     luz: [
@@ -1373,6 +1349,139 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     ]
   };
 
+
+  var domain = null, cerb = null, mirr = null;
+  function nearEn(x, y, maxd, noBoss) {
+    var best = null, bd = maxd;
+    en.forEach(function (e) { if (e.dead || e.ship || (noBoss && e.type === 'boss')) return; var d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = e; } });
+    return best;
+  }
+  function updateDona(dt) {
+    if (domain) {
+      var dm = domain; dm.t -= dt; dm.tick -= dt; dm.pt -= dt;
+      if (Math.hypot(hero.x - dm.x, hero.y - dm.y) < dm.r) hero.hp = Math.min(maxhp, hero.hp + dt * 1.5);
+      if (dm.pt <= 0) { dm.pt = 0.3; var pa = Math.random() * 6.283, pr = Math.sqrt(Math.random()) * dm.r * 0.9; dm.pil.push({ x: dm.x + Math.cos(pa) * pr, y: dm.y + Math.sin(pa) * pr * 0.9, t: 0.9, max: 0.9, h: rnd(46, 86), hit: false }); }
+      dm.pil.forEach(function (q) {
+        q.t -= dt;
+        if (!q.hit && q.t < q.max - 0.22) {
+          q.hit = true; burst(q.x, q.y, '#fff0f6', 4);
+          en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - q.x, e.y - q.y) < 46 + e.r) hitE(e, 2.5, e.x - q.x, e.y - q.y, 0.5); });
+        }
+      });
+      dm.pil = dm.pil.filter(function (q) { return q.t > 0; });
+      en.forEach(function (e) {
+        if (e.dead || e.ship || Math.hypot(e.x - dm.x, e.y - dm.y) > dm.r + e.r) return;
+        e.slow = Math.max(e.slow || 0, 0.5); if (dm.tick <= 0) hitE(e, 1, 0, 0, 0);
+      });
+      if (dm.tick <= 0) dm.tick = 0.5;
+      if (dm.t <= 0) domain = null;
+    }
+    if (cerb) {
+      var c = cerb; c.t -= dt; c.a -= dt; c.b -= dt; c.c -= dt; c.age += dt; c.bite -= dt;
+      var tg = nearEn(c.x, c.y, 900), tx = tg ? tg.x : hero.x, ty = tg ? tg.y : hero.y, dx = tx - c.x, dy = ty - c.y, dd = Math.hypot(dx, dy) || 1;
+      if (dd > 34) { c.x += dx / dd * 150 * dt; c.y += dy / dd * 150 * dt; }
+      c.dir = Math.atan2(dy, dx);
+      if (c.a <= 0 && tg && dd < 80 + tg.r) { c.a = 0.45; c.bite = 0.2; hitE(tg, 2.4, dx, dy, 0.2); burst(tg.x, tg.y, '#ff8fb8', 4); }
+      if (c.b <= 0) { var hb = nearEn(c.x, c.y, 150, true); if (hb && !hb.frz) { c.b = 1.8; freeze(hb, 1.4); ring(hb.x, hb.y, 6, 40, 0.3, '#bfeaff', 5); } }
+      if (c.c <= 0) { c.c = 2.2; hero.hp = Math.min(maxhp, hero.hp + 4); ring(hero.x, hero.y, 6, 44, 0.35, '#c8ffd0', 5); hud(); }
+      eb = eb.filter(function (b) { if (Math.hypot(b.x - c.x, b.y - c.y) < 34) { burst(b.x, b.y, '#fff0f6', 3); return false; } return true; });
+      if (c.t <= 0) { burst(c.x, c.y, '#ffffff', 14); cerb = null; }
+    }
+    if (mirr) {
+      var m = mirr; m.t -= dt; m.tick -= dt;
+      if (m.t > 0 && m.tick <= 0) {
+        m.tick = 0.7;
+        en.filter(function (e) { return !e.dead && !e.ship; }).sort(function (a, b) { return Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y); }).slice(0, 4).forEach(function (e) {
+          var ex = hero.x - e.x, ey = hero.y - e.y, ed = Math.hypot(ex, ey) || 1, st = Math.min(ed * 0.7, 64);
+          m.marks.push({ x: e.x + ex / ed * st, y: e.y + ey / ed * st, ex: e.x, ey: e.y, t: 0.5, max: 0.5, done: false });
+        });
+      }
+      m.marks.forEach(function (k) {
+        k.t -= dt;
+        if (!k.done && k.t <= 0) {
+          k.done = true; ring(k.x, k.y, 6, 60, 0.3, '#fff0f6', 6); burst(k.x, k.y, '#ffb3d9', 8); shake = Math.max(shake, 4);
+          en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - k.x, e.y - k.y) < 56 + e.r) hitE(e, 2.6, e.x - k.x, e.y - k.y, 0.4); });
+        }
+      });
+      m.marks = m.marks.filter(function (k) { return k.t > -0.3; });
+      if (m.t <= 0 && !m.marks.length) mirr = null;
+    }
+  }
+  function domPath(d, R, t) {
+    ctx.beginPath();
+    for (var k = 0; k <= 96; k++) { var a = k / 96 * 6.283, rr2 = R * (1 + 0.022 * Math.sin(a * 14 + t * 2)); if (k) ctx.lineTo(d.x + Math.cos(a) * rr2, d.y + Math.sin(a) * rr2); else ctx.moveTo(d.x + Math.cos(a) * rr2, d.y + Math.sin(a) * rr2); }
+    ctx.closePath();
+  }
+  function drawDomain() {
+    if (!domain) return;
+    var d = domain, t = performance.now() / 1000, gr = Math.min(1, (d.max - d.t) / 0.35), R = d.r * (1 - (1 - gr) * (1 - gr)), fade = Math.min(1, d.t / 0.6);
+    ctx.save(); ctx.globalAlpha = fade;
+    domPath(d, R, t); ctx.fillStyle = 'rgba(255,242,248,.6)'; ctx.fill();
+    ctx.save(); ctx.clip();
+    var S = 36, gx0 = Math.floor((d.x - R) / S), gx1 = Math.ceil((d.x + R) / S), gy0 = Math.floor((d.y - R) / S), gy1 = Math.ceil((d.y + R) / S);
+    ctx.fillStyle = 'rgba(255,179,217,.4)';
+    for (var gx = gx0; gx <= gx1; gx++) for (var gy = gy0; gy <= gy1; gy++) if ((gx + gy) & 1) ctx.fillRect(gx * S, gy * S, S, S);
+    ctx.restore();
+    domPath(d, R, t); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(201,86,143,.85)'; ctx.lineWidth = 2; ctx.stroke();
+    d.pil.forEach(function (q) {
+      var age = q.max - q.t, up = Math.min(1, age / 0.2) * (q.t < 0.3 ? q.t / 0.3 : 1), h = q.h * up;
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 2, 14, 5, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff7ea'; ctx.strokeStyle = '#d9b0c8'; ctx.lineWidth = 2;
+      rr(q.x - 9, q.y - h, 18, h, 9); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x, q.y - h, 12, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffb3d9'; ctx.beginPath(); ctx.arc(q.x - 3, q.y - h - 3, 3, 0, 7); ctx.fill();
+    });
+    ctx.restore();
+  }
+  function drawCerb() {
+    if (!cerb) return;
+    var c = cerb, t = performance.now() / 1000, born = Math.min(1, c.age / 0.4), fade = Math.min(1, c.t / 0.6);
+    ctx.save(); ctx.globalAlpha = fade; ctx.translate(c.x, c.y); ctx.scale(2.1 * born, 2.1 * born); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, 15, 26, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fffaf2'; ctx.strokeStyle = '#cfa7c0'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, 4, 22, 15 + Math.sin(t * 6), 0, 0, 7); ctx.fill(); ctx.stroke();
+    var tints = ['#ff8fb8', '#9be7ff', '#9fe8a8'], offs = [-1.15, 0, 1.15];
+    for (var i = 0; i < 3; i++) {
+      var ang = c.dir + offs[i], ca = Math.cos(ang), sa = Math.sin(ang), hx = ca * 29, hy = sa * 22 - 6;
+      ctx.strokeStyle = '#cfa7c0'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.strokeStyle = '#fffaf2'; ctx.lineWidth = 8.5; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.fillStyle = '#fffaf2'; ctx.strokeStyle = tints[i]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx, hy, 11, 0, 7); ctx.fill(); ctx.stroke();
+      var mo = 3 + 3 * Math.abs(Math.sin(t * 6 + i * 2)) + (i === 0 && c.bite > 0 ? 4 : 0);
+      ctx.fillStyle = '#5a1030'; ctx.beginPath(); ctx.ellipse(hx + ca * 5, hy + sa * 5, 5, mo, ang, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(hx + ca * 3 - sa * 2, hy + sa * 3 + ca * 2); ctx.lineTo(hx + ca * 8, hy + sa * 8 + 0); ctx.lineTo(hx + ca * 3 + sa * 2, hy + sa * 3 - ca * 2); ctx.fill();
+      ctx.fillStyle = '#e8203c'; ctx.beginPath(); ctx.arc(hx - ca * 2 - sa * 4, hy - sa * 2 + ca * 4, 2.2, 0, 7); ctx.arc(hx - ca * 2 + sa * 4, hy - sa * 2 - ca * 4, 2.2, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawMirr() {
+    if (!mirr) return;
+    var m = mirr, t = performance.now() / 1000, fade = Math.min(1, m.t / 0.5 + 0.0001);
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+    var mp = [];
+    for (var i = 0; i < 4; i++) {
+      var a = t * 1.6 + i * 1.5708, mx = hero.x + Math.cos(a) * 46, my = hero.y + Math.sin(a) * 30 - 10; mp.push([mx, my]);
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.sin(a) * 0.3);
+      ctx.fillStyle = '#d8f2ff'; ctx.strokeStyle = '#ffb3d9'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(0, 0, 9, 14, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-3, -7); ctx.lineTo(1, -2); ctx.stroke();
+      ctx.restore();
+    }
+    m.marks.forEach(function (k, n) {
+      var p = mp[n % 4];
+      if (!k.done) {
+        var q = 1 - k.t / k.max;
+        ctx.strokeStyle = 'rgba(255,179,217,.75)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(k.ex, k.ey); ctx.lineTo(k.x, k.y); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = 'rgba(200,240,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(k.x, k.y); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,246,' + (0.15 + q * 0.35) + ')'; ctx.beginPath(); ctx.arc(k.x, k.y, 56 * q, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,179,217,.95)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(k.x, k.y, 56, 0, 7); ctx.stroke();
+        ctx.globalAlpha = 0.35 + q * 0.25; ctx.fillStyle = '#c8f0ff'; ctx.beginPath(); ctx.ellipse(k.x, k.y, 9, 11, 0, 0, 7); ctx.fill(); ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+      } else {
+        var u = Math.min(1, (-k.t) / 0.3), hh = 36 * (1 - u * 0.5);
+        ctx.fillStyle = 'rgba(255,247,234,' + (1 - u) + ')'; ctx.strokeStyle = 'rgba(207,167,192,' + (1 - u) + ')'; ctx.lineWidth = 2;
+        for (var s2 = 0; s2 < 7; s2++) { var sa2 = s2 / 7 * 6.283 + 0.3, sl = (s2 % 2 ? 0.6 : 1) * hh; ctx.beginPath(); ctx.moveTo(k.x + Math.cos(sa2 + 0.22) * 8, k.y + Math.sin(sa2 + 0.22) * 8); ctx.lineTo(k.x + Math.cos(sa2) * (8 + sl), k.y + Math.sin(sa2) * (8 + sl)); ctx.lineTo(k.x + Math.cos(sa2 - 0.22) * 8, k.y + Math.sin(sa2 - 0.22) * 8); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      }
+    });
+    ctx.restore();
+  }
   function useAb(i) {
     lastAbT = performance.now() / 1000;
     if (i < 3 && inAura()) { pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Bloqueado por la Piedra Azul!' }); return; }
@@ -1404,7 +1513,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   }
 
   // animaciones al lanzar cada habilidad (solo visuales)
-  var CAST_DUR = { resorte0: 0.8, resorte1: 0.5, resorte2: 0.95, rayo0: 0.5, rayo1: 0.5, sismo0: 0.9, sismo1: 0.7, sismo2: 0.8, llama0: 0.6, llama2: 0.8, hielo0: 0.6, hielo1: 0.9, hielo2: 0.9, luz0: 0.5, luz1: 0.8, luz2: 0.6, alma0: 0.8, alma1: 0.8, alma2: 0.6, domo1: 0.8 };
+  var CAST_DUR = { resorte0: 0.8, resorte1: 0.5, resorte2: 0.95, rayo0: 0.5, rayo1: 0.5, sismo0: 0.9, sismo1: 0.7, sismo2: 0.8, llama0: 0.6, llama2: 0.8, hielo0: 0.6, hielo1: 0.9, hielo2: 0.9, luz0: 0.5, luz1: 0.8, luz2: 0.6, alma0: 0.8, alma1: 0.8, alma2: 0.6 };
   function castFx(fr, i, hx, hy, d, tg) {
     var key = fr + i;
     if (key === 'rayo2') {
@@ -1932,6 +2041,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     });
     cracks = cracks.filter(function (c) { return c.t > 0; });
 
+    updateDona(dt);
     zones.forEach(function (z) {
       z.t -= dt; z.tick -= dt;
       var tick = false; if (z.tick <= 0) { z.tick = 0.5; tick = true; }
@@ -2072,9 +2182,9 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       '<path d="M2 58 L26 10 L36 28 L42 18 L62 58Z" fill="#8aa0b6" stroke="' + K + '" stroke-width="3" stroke-linejoin="round"/><path d="M26 10 L18 26 L24 22 L28 30 L34 24 L36 28 L30 16Z" fill="#fff" stroke="' + K + '" stroke-width="2" stroke-linejoin="round"/><path d="M42 18 L38 30 L46 28 L44 38 L52 36 L62 58 L40 58 L48 44" fill="#e8fbff" stroke="' + K + '" stroke-width="2.4" stroke-linejoin="round"/>'
     ],
     domo: [
-      fist('#fff4e6', '<path d="M6 14 h8 M4 24 h8" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>'),
-      '<g transform="translate(0 -6)">' + fist('#fff4e6') + '</g><ellipse cx="32" cy="56" rx="26" ry="6" fill="#ffb3d9" stroke="' + K + '" stroke-width="3"/><path d="M4 48 l6 3 M60 48 l-6 3 M32 46 v3" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>',
-      '<g transform="translate(0 -6) scale(.55)">' + fist('#fff4e6') + '</g><g transform="translate(30 4) scale(.55)">' + fist('#fff4e6') + '</g><g transform="translate(8 30) scale(.55)">' + fist('#fff4e6') + '</g><path d="M40 2 v6 M6 28 v6 M52 46 v6" stroke="' + K + '" stroke-width="3" stroke-linecap="round"/>'
+      '<ellipse cx="32" cy="44" rx="29" ry="16" fill="#fff4e6" stroke="' + K + '" stroke-width="3"/><g fill="#ffb3d9"><rect x="14" y="40" width="9" height="7"/><rect x="32" y="40" width="9" height="7"/><rect x="23" y="47" width="9" height="6"/><rect x="41" y="47" width="9" height="6"/><rect x="23" y="33" width="9" height="7"/><rect x="41" y="33" width="9" height="7"/></g><rect x="26" y="8" width="12" height="30" rx="6" fill="#fff7ea" stroke="' + K + '" stroke-width="3"/><circle cx="32" cy="9" r="8" fill="#fff7ea" stroke="' + K + '" stroke-width="3"/><circle cx="29" cy="7" r="2.4" fill="#ffb3d9"/>',
+      '<ellipse cx="32" cy="50" rx="22" ry="11" fill="#fffaf2" stroke="' + K + '" stroke-width="3"/><g fill="#fffaf2" stroke="' + K + '" stroke-width="3"><circle cx="13" cy="28" r="10"/><circle cx="32" cy="16" r="10"/><circle cx="51" cy="28" r="10"/></g><path d="M16 36 L24 48 M32 26 L32 42 M48 36 L40 48" stroke="' + K + '" stroke-width="6" stroke-linecap="round"/><g fill="#e8203c"><circle cx="9" cy="26" r="2.2"/><circle cx="17" cy="26" r="2.2"/><circle cx="28" cy="14" r="2.2"/><circle cx="36" cy="14" r="2.2"/><circle cx="47" cy="26" r="2.2"/><circle cx="55" cy="26" r="2.2"/></g><g fill="#5a1030"><ellipse cx="13" cy="33" rx="4" ry="2.6"/><ellipse cx="32" cy="21" rx="4" ry="2.6"/><ellipse cx="51" cy="33" rx="4" ry="2.6"/></g>',
+      '<g transform="rotate(-14 20 32)"><ellipse cx="20" cy="32" rx="13" ry="22" fill="#d8f2ff" stroke="#ff8fb8" stroke-width="4"/><path d="M13 20 L19 28" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><g transform="rotate(14 46 34)"><ellipse cx="46" cy="34" rx="11" ry="19" fill="#d8f2ff" stroke="#ff8fb8" stroke-width="4"/><path d="M41 24 L46 31" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g><circle cx="32" cy="56" r="6" fill="#ffb3d9" stroke="' + K + '" stroke-width="2.4" stroke-dasharray="3 3"/><path d="M30 8 L32 2 L34 8" stroke="' + K + '" stroke-width="3" fill="none" stroke-linecap="round"/>'
     ],
     luz: [
       '<path d="M2 32 H62" stroke="' + K + '" stroke-width="12" stroke-linecap="round"/><path d="M2 32 H62" stroke="#fff3a0" stroke-width="6" stroke-linecap="round"/><path d="M2 32 H62" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' + star4(14, 32, 13, '#fff'),
@@ -3394,6 +3504,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       ctx.save(); ctx.strokeStyle = '#fff7c2'; ctx.lineWidth = 3; ctx.shadowColor = '#fff3a0'; ctx.shadowBlur = 10;
       ctx.beginPath(); ctx.moveTo(n.x - Math.cos(n.a) * 12, n.y - Math.sin(n.a) * 12); ctx.lineTo(n.x + Math.cos(n.a) * 12, n.y + Math.sin(n.a) * 12); ctx.stroke(); ctx.restore();
     });
+    drawDomain();
     drawEvt(); drawGmarks(); drawBossFx();
     pops.forEach(function (p) { ctx.save(); ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = '#e8f4ff'; ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.text, p.x, p.y); ctx.restore(); });
     alS.forEach(function (s) { ctx.save(); ctx.fillStyle = '#ffb347'; ctx.shadowColor = '#ff7a3d'; ctx.shadowBlur = 26; ctx.beginPath(); ctx.arc(s.x, s.y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill(); ctx.restore(); });
@@ -3435,6 +3546,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     allyB.forEach(function (b) { ctx.fillStyle = '#9be7ff'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.5, 0, 7); ctx.fill(); });
     drawRb();
     drawHero();
+    drawCerb(); drawMirr();
     rings.forEach(function (r) {
       if (r.d > 0) return; ctx.strokeStyle = 'rgba(154,107,240,' + Math.max(0, 1 - r.r / 420) + ')'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
     });
