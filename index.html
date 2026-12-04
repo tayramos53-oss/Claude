@@ -1631,7 +1631,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   function showFruits(title, text) {
     document.body.classList.remove('playing');
     showOverlay(title, text);
-    Object.keys(FR).forEach(function (id) { var f = FR[id]; card(f.name, f.color, f.tag, f.desc + ' · Despertar (tras 10 niveles con la fruta): ' + (f.ult || 'por 10 s eres más fuerte y veloz.'), function () { startGame(id); }, frIcon(id)); });
+    Object.keys(FR).forEach(function (id) { var f = FR[id]; card(f.name, f.color, '', '', function () { startGame(id); }, frIcon(id)); });
   }
   showFruits('Elige tu fruta', (best ? 'Mejor puntaje: ' + best + '. ' : '') + (bank ? 'Doblones guardados: ' + bank + '. ' : '') + 'Hunde los barcos para pasar de nivel. En cada nivel eliges una recompensa. En el nivel 15 despierta el Aura Soberana.');
 
@@ -1802,7 +1802,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     Object.keys(SUMS).forEach(function (id) { if (sumList.indexOf(id) < 0) pool.push({ k: 'sum', id: id }); });
     shuffle(pool);
     pool.slice(0, 3).forEach(function (o) {
-      if (o.k === 'mut') card('Fruta mutante: ' + FR[o.id].name, FR[o.id].color, FR[o.id].desc, 'Temporal: 3 oleadas. Luego vuelves a ' + FR[fruitId].name + '.', function () {
+      if (o.k === 'mut') card('Fruta mutante: ' + FR[o.id].name, FR[o.id].color, '', 'Temporal: 3 oleadas. Luego vuelves a ' + FR[fruitId].name + '.', function () {
         mutFruit = { back: fruitId, fw: fruitWaves, until: wave + 3 }; setFruit(o.id); say('¡Fruta mutante: ' + FR[o.id].name + '!'); openShop();
       }, frIcon(o.id));
       else if (o.k === 'awake') card('Despertar adelantado', '#ffffff', 'Tu fruta ' + FR[fruitId].name + ' despierta ya: podrás usar el Despertar.', 'Llevas ' + fruitWaves + ' de 10 oleadas.', function () {
@@ -1844,7 +1844,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
     shuffle(opts);
     opts.forEach(function (o) {
       if (o.k === 'ally') card(ALLY[o.id].name, ALLY[o.id].color, ALLY[o.id].desc, 'Aliados activos: ' + allies.length + ' de 3', function () { allies.push({ type: o.id, x: hero.x, y: hero.y, cdA: 0, heal: 16 }); next(); });
-      else if (o.k === 'fruit') card(FR[o.id].name, FR[o.id].color, FR[o.id].desc, 'Cambia tu fruta actual (' + FR[fruitId].name + '): la pierdes.', function () { setFruit(o.id); say('¡' + FR[o.id].name + '!'); next(); }, frIcon(o.id));
+      else if (o.k === 'fruit') card(FR[o.id].name, FR[o.id].color, '', 'Cambia tu fruta actual (' + FR[fruitId].name + '): la pierdes.', function () { setFruit(o.id); say('¡' + FR[o.id].name + '!'); next(); }, frIcon(o.id));
       else if (o.k === 'hp') card('Más salud', '#ff6a7a', 'Tu salud máxima sube 25 y te curas 40.', 'De ' + maxhp + ' a ' + (maxhp + 25), function () { maxhp += 25; hero.hp = Math.min(maxhp, hero.hp + 40); hud(); next(); });
       else card('Aura de Acero, nivel ' + (hakiLv + 1), '#8d99ae', 'Tus golpes pegan más fuerte, llegan más lejos y esquivas más ataques.', 'Ahora nivel ' + hakiLv + ' de 10', function () { hakiLv++; hud(); say('Aura de Acero nivel ' + hakiLv); next(); });
     });
