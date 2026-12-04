@@ -1631,9 +1631,11 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   function showFruits(title, text) {
     document.body.classList.remove('playing');
     showOverlay(title, text);
-    Object.keys(FR).forEach(function (id) { var f = FR[id]; card(f.name, f.color, '', '', function () { startGame(id); }, frIcon(id)); });
+    var ids = Object.keys(FR);
+    for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    ids.slice(0, 3).forEach(function (id) { var f = FR[id]; card(f.name, f.color, '', '', function () { startGame(id); }, frIcon(id)); });
   }
-  showFruits('Elige tu fruta', (best ? 'Mejor puntaje: ' + best + '. ' : '') + (bank ? 'Doblones guardados: ' + bank + '. ' : '') + 'Hunde los barcos para pasar de nivel. En cada nivel eliges una recompensa. En el nivel 15 despierta el Aura Soberana.');
+  showFruits('Elige tu fruta', (best ? 'Mejor puntaje: ' + best + '. ' : '') + (bank ? 'Doblones guardados: ' + bank + '. ' : '') + 'Te salen 3 frutas al azar cada vez. Hunde los barcos para pasar de nivel. En cada nivel eliges una recompensa. En el nivel 15 despierta el Aura Soberana.');
 
 
   /* Música original generada con WebAudio (sin archivos) */
