@@ -1669,9 +1669,86 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5);
       noise(t, 0.08, vol * 0.35, 900);
     }
+    /* Tema original del despertar solar: tambores + coro sintetizados (sin archivos, sin derechos de terceros) */
+    function buildScore(c, dest0, t0) {
+      var comp = c.createDynamicsCompressor(), mk = c.createGain(); comp.threshold.value = -16; comp.ratio.value = 6; mk.gain.value = 0.62; comp.connect(mk); mk.connect(dest0);
+      var dest = comp, i, j;
+      function hzz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function nz(t, d, vol, f, type) {
+        var n = Math.max(1, Math.floor(c.sampleRate * d)), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0);
+        for (var q = 0; q < n; q++) a[q] = (Math.random() * 2 - 1) * (1 - q / n);
+        var s0 = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+        s0.buffer = b; fl.type = type; fl.frequency.value = f; g.gain.value = vol; s0.connect(fl); fl.connect(g); g.connect(dest); s0.start(t);
+      }
+      function drum(t, p, v, d) {
+        d = d || 0.5;
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(p * 2.2, t); o.frequency.exponentialRampToValueAtTime(p, t + 0.12);
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.05);
+        nz(t, 0.07, v * 0.45, 900, 'highpass');
+      }
+      function voice(t, m, d, v, vw) {
+        var f = hzz(m), fm = { o: [420, 800], a: [720, 1200], u: [320, 700] }[vw || 'o'], g = c.createGain(), o1 = c.createOscillator(), o2 = c.createOscillator();
+        o1.type = o2.type = 'sawtooth'; o1.frequency.value = f; o2.frequency.value = f; o1.detune.value = -9; o2.detune.value = 9;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.35, d * 0.4)); g.gain.linearRampToValueAtTime(0, t + d);
+        fm.forEach(function (fc) { var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fc; bp.Q.value = 5; o1.connect(bp); o2.connect(bp); bp.connect(g); });
+        g.connect(dest); o1.start(t); o2.start(t); o1.stop(t + d + 0.05); o2.stop(t + d + 0.05);
+      }
+      function horn(t, d, f, v) {
+        var o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+        o.type = 'sawtooth'; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.setValueAtTime(200, t); fl.frequency.linearRampToValueAtTime(900, t + d * 0.6);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.6, d * 0.4)); g.gain.linearRampToValueAtTime(0, t + d);
+        o.connect(fl); fl.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.05);
+      }
+      function bell(t, m, d, v) {
+        var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = hzz(m);
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.05);
+      }
+      function sweep(t, d, f0, f1, v) {
+        var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + d * 0.9); g.gain.linearRampToValueAtTime(0, t + d); o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.05);
+      }
+      function crash(t) { nz(t, 1.8, 0.55, 2500, 'highpass'); nz(t, 1.0, 0.5, 700, 'lowpass'); drum(t, 46, 1.0, 1.1); }
+      // 0 – 5 s: viento y un zumbido grave
+      horn(t0, 5.0, 55, 0.12); nz(t0, 2.4, 0.06, 500, 'lowpass');
+      // 5 – 7.8 s: el elefante llama
+      horn(t0 + 5.0, 2.8, 55, 0.3); horn(t0 + 5.0, 2.8, 82.4, 0.2); voice(t0 + 5.3, 50, 2.3, 0.22, 'o');
+      // 7.8 – 11.4 s: la tensión crece
+      for (i = 0; i < 5; i++) drum(t0 + 7.8 + i * 0.72, 58, 0.45 + i * 0.1);
+      sweep(t0 + 9.6, 1.8, 180, 900, 0.1);
+      // 11.4 – 13.8 s: tambores cada vez más rápidos y coro
+      var tt = 11.4, gp = 0.6; while (tt < 13.8) { drum(t0 + tt, 58 + (tt - 11.4) * 6, 0.7, 0.35); tt += gp; gp = Math.max(0.2, gp * 0.86); }
+      [45, 52, 57].forEach(function (m) { voice(t0 + 11.6, m, 2.2, 0.2, 'a'); });
+      // 13.9 s: onda de aura
+      crash(t0 + 13.9);
+      // 15.6 – 17.2 s: la luna (campanas suaves)
+      [69, 72, 76, 72, 81, 76].forEach(function (m, k) { bell(t0 + 15.7 + k * 0.26, m, 1.0, 0.16); });
+      voice(t0 + 15.7, 57, 1.5, 0.14, 'u');
+      // 17.2 – 19.2 s: risa flotando (ritmo juguetón y silbido)
+      for (j = 0; j < 5; j++) { drum(t0 + 17.2 + j * 0.4, 70, 0.55, 0.3); drum(t0 + 17.4 + j * 0.4, 104, 0.35, 0.2); }
+      [76, 79, 81, 79, 76, 74, 76].forEach(function (m, k) { bell(t0 + 17.2 + k * 0.28, m + 12, 0.4, 0.1); });
+      // 19.2 – 21.4 s: carrera hacia la luna (redoble que sube y coro)
+      for (j = 0; j < 22; j++) drum(t0 + 19.2 + j * 0.1, 62 + j * 1.8, 0.26 + j * 0.02, 0.2);
+      [57, 60, 62, 64, 67, 69].forEach(function (m, k) { voice(t0 + 19.3 + k * 0.34, m, 0.6, 0.2, k % 2 ? 'a' : 'o'); });
+      // 21.4 s: explosión de sol, acorde mayor
+      crash(t0 + 21.4);
+      [57, 61, 64, 69].forEach(function (m) { voice(t0 + 21.4, m, 2.5, 0.24, 'a'); }); horn(t0 + 21.4, 2.5, 110, 0.22);
+      // 23.85 – 26 s: final triunfal
+      crash(t0 + 23.85);
+      for (j = 0; j < 6; j++) { drum(t0 + 23.9 + j * 0.375, 58, 0.8, 0.4); drum(t0 + 24.09 + j * 0.375, 96, 0.4, 0.25); }
+      [69, 73, 76, 81, 76, 73].forEach(function (m, k) { voice(t0 + 23.9 + k * 0.36, m, 0.6, 0.26, 'a'); });
+    }
+    var sg = null;
+    function score() {
+      if (!ac) return; stopScore();
+      try { sg = ac.createGain(); sg.gain.value = 0.9; sg.connect(bus); buildScore(ac, sg, ac.currentTime + 0.05); } catch (e) { sg = null; }
+    }
+    function stopScore() { if (sg && ac) { try { sg.gain.setTargetAtTime(0, ac.currentTime, 0.06); } catch (e) {} } sg = null; }
     function sched() {
       if (!ac) return;
-      var big = !!((form && form.id === 'sol') || (cine && cine.k === 'awake'));
+      if (cine && cine.k === 'awake') { next = ac.currentTime + 0.1; return; }
+      var big = !!(form && form.id === 'sol');
       tempo = big ? 150 : 130;
       var sp = 60 / tempo / 2;
       while (next < ac.currentTime + 0.3) {
@@ -1710,6 +1787,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
       start: function () { init(); if (!ac) return; try { if (ac.state === 'suspended') ac.resume(); } catch (e) {} if (!running) { running = true; next = ac.currentTime + 0.1; } apply(); },
       setLevel: function (l) { level = l; apply(); },
       bus: function () { return bus; }, ctx: function () { return ac; },
+      score: score, stopScore: stopScore, build: buildScore,
       unlock: function () { init(); try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) {} },
       toggle: function () { on = !on; apply(); if (bus) bus.gain.value = on ? 1 : 0; return on; },
       isOn: function () { return on; }
@@ -2724,6 +2802,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   function updateCine(dt) {
     var c = cine;
     c.t += dt * (c.skip ? 8 : 1);
+    if (c.skip && !c.sk2) { c.sk2 = true; Music.stopScore(); }
     c.ev.forEach(function (v) { if (!v.done && c.t >= v.t) { v.done = true; v.f(); } });
     if (c.t >= c.dur) { cine = null; hero.inv = Math.max(hero.inv, 0.5); }
   }
@@ -3220,7 +3299,7 @@ body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9
   function ultimate() {
     var f = fruitId;
     if (f === 'sol') {
-      startCine('awake', null, '¡Despertar solar!', 26.0, [2.7, 3.7, 4.6].map(function (h) { return { t: h, f: function () { Sfx.heart(); } }; }).concat([{ t: 5.0, f: function () { Sfx.boom(); } }, { t: 13.9, f: function () { Sfx.boom(); } }, { t: 20.5, f: function () { Sfx.whistle(); } }, { t: 21.4, f: function () { Sfx.boom(); } }, { t: 23.85, f: function () { Sfx.boom(); dmgAll(10, 1); flash = 0.5; shake = Math.max(shake, 18); startForm('sol'); } }]));
+      startCine('awake', null, '¡Despertar solar!', 26.0, [{ t: 0.02, f: function () { Music.score(); } }].concat([2.7, 3.7, 4.6].map(function (h) { return { t: h, f: function () { Sfx.heart(); } }; }).concat([{ t: 5.0, f: function () { Sfx.boom(); } }, { t: 13.9, f: function () { Sfx.boom(); } }, { t: 20.5, f: function () { Sfx.whistle(); } }, { t: 21.4, f: function () { Sfx.boom(); } }, { t: 23.85, f: function () { Sfx.boom(); dmgAll(10, 1); flash = 0.5; shake = Math.max(shake, 18); startForm('sol'); } }])));
     } else if (f === 'rayo') {
       startCine('awk_rayo', null, '¡Jinete del dragón eléctrico!', 3.4, [{ t: 0.5, f: function () { Sfx.zap(); } }, { t: 1.5, f: function () {
         Sfx.boom();
