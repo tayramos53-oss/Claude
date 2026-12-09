@@ -223,7 +223,7 @@ body.playing .pwb { display: flex; }
 
   var FR = {
     resorte: { name: 'Fruta Rebote', color: '#ff8fb0', tag: 'Tu cuerpo se infla y rebota como goma negra.', ab: [{ n: 'Puño colosal', cd: 18 }, { n: 'Tormenta de espirales', cd: 14 }, { n: 'Serpiente de goma', cd: 12 }], desc: 'Puño colosal: inflas el brazo hasta un tamaño gigante, comprimes el puño y lo sueltas con una fuerza que golpea a todos los enemigos. Tormenta de espirales: comprimes los brazos y lanzas una lluvia de golpes en espiral a todos los enemigos a 240 de radio. Serpiente de goma: tu brazo se estira y rebota en zigzag por el aire, cada giro más rápido, hasta golpear al enemigo más fuerte cercano con una cabeza de serpiente.', ult: 'Coloso rebotante: te muerdes el brazo, lo inflas con aura negra y estallas en una bomba blanca; luego saltas suave con puños gigantes, corres y atacas el doble de rápido y tus golpes básicos hacen mini-explosiones de aire por 10 s.' },
-    rayo: { name: 'Fruta Rayo', color: '#7fd6ff', tag: 'Atrapas y lanzas relámpagos.', ab: [{ n: 'Dragón de rayo', cd: 5 }, { n: 'Destello relámpago', cd: 10 }, { n: 'Tormenta de voltaje', cd: 16 }], ult: 'Jinete del Dragón Eléctrico: te montas en el dragón, sueltas chispas que dañan a los enemigos cercanos mientras te mueves, y Lanzarse embiste en área por 14 s.', desc: 'Lanzas un dragón de rayo, un dragón que agarra a todos y los estampa contra el suelo, y un destello que atraviesa en línea a todos los enemigos del camino. Atrapa orbes de rayo.', ult: 'te subes a un dragón de rayo por 14 s y con el botón Lanzarse sales disparado contra los enemigos.' },
+    rayo: { name: 'Fruta Rayo', color: '#7fd6ff', tag: 'Atrapas y lanzas relámpagos.', ab: [{ n: 'Dragón de rayo', cd: 5 }, { n: 'Destello relámpago', cd: 10 }, { n: 'Tormenta de voltaje', cd: 16 }], ult: 'Jinete del Dragón Eléctrico: te montas en el dragón, sueltas chispas que dañan a los enemigos cercanos mientras te mueves, y Lanzarse embiste en área por 14 s.', desc: 'Lanzas un dragón de rayo, un dragón que agarra a todos y los estampa contra el suelo, y un destello que atraviesa en línea a todos los enemigos del camino. Atrapa orbes de rayo.', },
     sismo: { name: 'Fruta Sombra Sísmica', color: '#9a6bf0', tag: 'Terremotos envueltos en oscuridad.', ab: [{ n: 'Puño sísmico', cd: 6 }, { n: 'Agujero negro', cd: 10 }, { n: 'Tsunami de oscuridad', cd: 18 }], desc: 'Puño sísmico que atrae a los enemigos al centro antes de golpearlos, agujero negro y tsunami de oscuridad.', ult: 'Cataclismo Oscuro: la arena tiembla sin parar y ralentiza a los enemigos, creces, y cada golpe básico abre una mini-grieta sísmica por 10 s.' },
     llama: { name: 'Fruta Llama', color: '#ff7a3d', tag: 'Dominas el fuego.', ab: [{ n: 'Puño de fuego', cd: 4 }, { n: 'Lluvia de brasas', cd: 10 }, { n: 'Gran sol de fuego', cd: 16 }], desc: 'Columna de fuego que deja rastro quemante, lluvia de brasas que deja fuego en el suelo y un gran sol de fuego al centro.', ult: 'Emperador Ígneo: te rodeas de un aro de fuego que quema a quien se acerque, y los enemigos derrotados explotan con fuego contra sus compañeros por 10 s.' },
     hielo: { name: 'Fruta Escarcha', color: '#9be7ff', tag: 'Congelas todo a tu paso.', ab: [{ n: 'Lanzas de hielo', cd: 4 }, { n: 'Piso congelado', cd: 10 }, { n: 'Avalancha', cd: 17 }], desc: 'Lanzas que atraviesan y congelan, un piso que congela y una avalancha que congela y aplasta.', ult: 'Era Glacial: congelas a todos los enemigos al activarlo; por 10 s, golpear a un enemigo congelado lo hace añicos con daño doble.' },
@@ -358,6 +358,7 @@ body.playing .pwb { display: flex; }
   var HRS = [[-14, 5], [14, 5]];     // manos en reposo
   var HSTY = { resorte: ['#ffb3c8', '#c93a68', 4.1], domo: ['#f6f1ff', '#4b2a85', 4.5], sol: ['#fffbe8', '#d9b84a', 4.7] };
   var M1POSE = { resorte: 'punch', rayo: 'point', sismo: 'slam', llama: 'punch', hielo: 'slash', domo: 'punch', luz: 'slash', sol: 'punch', alma: 'thrust' };
+  var WARN_DASH = [10, 6];
   var CPOSE = {
     resorte: [null, ['barrage', 2.9], ['stretch', 1.4]],
     rayo: [['thrust', 0.65], ['dash', 0.5], ['raise', 1.1]],
@@ -3558,7 +3559,8 @@ body.playing .pwb { display: flex; }
     if (fruitId === 'rayo') { orbT -= dt; if (orbT <= 0) { orbT = rnd(8, 12); drops.push({ type: 'orb', x: Math.max(60, Math.min(WW - 60, hero.x + rnd(-260, 260))), y: Math.max(110, Math.min(WH - 90, hero.y + rnd(-340, 340))) }); } }
 
     // enemigos
-    var crowd = en.filter(function (e) { return !e.ship; }).length;
+    var crowd = 0;
+    for (var crowdI = 0; crowdI < en.length; crowdI++) { if (!en[crowdI].ship) crowd++; }
     en.forEach(function (e) {
       if (e.dead) return;
       if (e.flash > 0) e.flash -= dt; if (e.balHit > 0) e.balHit -= dt; if (e.slow > 0) e.slow -= dt; if (e.wet > 0) e.wet -= dt; if (e.cmbT > 0) e.cmbT -= dt;
@@ -4284,7 +4286,7 @@ body.playing .pwb { display: flex; }
       ctx.beginPath(); ctx.arc(-11, -5, 4, 0, 7); ctx.arc(11, -5, 4, 0, 7); ctx.fill();
       ctx.fillStyle = '#111'; ctx.fillRect(-4, -4, 2, 3); ctx.fillRect(2, -4, 2, 3);
     } else if (e.type === 'charger') {
-      if (e.mode === 'warn') { var pw = 0.5 + 0.5 * Math.sin(performance.now() / 60); ctx.strokeStyle = 'rgba(255,40,40,' + (0.6 + 0.4 * pw) + ')'; ctx.lineWidth = 6; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(e.dx * 260, e.dy * 260); ctx.stroke(); ctx.setLineDash([]); }
+      if (e.mode === 'warn') { var pw = 0.5 + 0.5 * Math.sin(performance.now() / 60); ctx.strokeStyle = 'rgba(255,40,40,' + (0.6 + 0.4 * pw) + ')'; ctx.lineWidth = 6; ctx.setLineDash(WARN_DASH); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(e.dx * 260, e.dy * 260); ctx.stroke(); ctx.setLineDash([]); }
       ctx.fillStyle = fl ? '#fff' : '#d9542a'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill();
       ctx.fillStyle = '#222'; ctx.fillRect(-5, -4, 3, 3); ctx.fillRect(2, -4, 3, 3);
     } else if (e.type === 'tank') {
