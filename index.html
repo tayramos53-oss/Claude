@@ -51,7 +51,7 @@ body {
 .stats { display: flex; gap: 8px; font-weight: 800; font-variant-numeric: tabular-nums; font-size: .9rem; align-items: center; width: 100%; justify-content: space-between; }
 .stats span small { display: block; font-weight: 600; font-size: .58rem; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
 .lives { color: var(--blood); letter-spacing: 1px; }
-.stage { position: relative; border: 3px solid var(--wood); border-radius: 10px; overflow: hidden; background: var(--sea-mid); aspect-ratio: 9 / 14; }
+.stage { position: relative; border: 3px solid var(--wood); border-radius: 10px; overflow: hidden; background: var(--sea-mid); aspect-ratio: var(--sa, 9 / 14); }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .overlay {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
@@ -105,7 +105,7 @@ button[hidden] { display: none !important; }
 body.playing .hud h1 { display: none; }
 body.playing .help { display: none; }
 .help a { color: inherit; text-decoration: underline; }
-body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * 9 / 14)); margin-inline: auto; }
+body.playing .stage { flex-shrink: 0; width: min(100%, calc((100svh - 210px) * var(--sa, 0.642857))); margin-inline: auto; }
 .pwb { position: absolute; right: 8px; bottom: 10px; display: none; flex-direction: column; gap: 14px; align-items: flex-end; }
 body.playing .pwb { display: flex; }
 .pwb button { position: relative; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 3px solid var(--c, #fff); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.18), rgba(8,28,42,.88) 70%); box-shadow: 0 3px 0 rgba(0,0,0,.4); overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center; justify-content: center; }
@@ -127,14 +127,18 @@ body.playing .pwb { display: flex; }
 .tile small { opacity: .75; font-size: .58rem; }
 .tile.lock { opacity: .45; filter: grayscale(.85); }
 .tile.eq { background: rgba(255,210,74,.2); box-shadow: inset 0 0 0 2px #ffd24a; }
-#rot { position: fixed; inset: 0; z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b2a3f; color: #ffd24a; font-family: var(--f-display); text-align: center; padding: 24px; }
-#rot i { display: block; width: 46px; height: 74px; border: 4px solid #ffd24a; border-radius: 9px; transform: rotate(-90deg); animation: rotHint 1.6s ease-in-out infinite; }
-#rot p { margin: 0; font-size: 1.15rem; color: #fff; }
-@keyframes rotHint { 0%,30% { transform: rotate(-90deg); } 70%,100% { transform: rotate(0deg); } }
-@media (orientation: landscape) and (max-height: 700px) { #rot { display: flex; } }
+/* vista horizontal al jugar */
+@media (orientation: landscape) and (max-height: 700px) {
+  body.playing .game { max-width: none; height: 100svh; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 4px 10px; padding: 6px 10px; box-sizing: border-box; }
+  body.playing .hud { grid-column: 1 / 3; grid-row: 1; }
+  body.playing .abil { grid-column: 1; grid-row: 2; width: 206px; align-self: center; gap: 6px; }
+  body.playing .abil button { min-height: 60px; }
+  body.playing .abil button span { font-size: .7rem; line-height: 1.15; }
+  body.playing .abil button .ai { width: 24px; height: 24px; }
+  body.playing .stage { grid-column: 2; grid-row: 2; justify-self: center; align-self: center; width: min(100%, calc((100svh - 70px) * var(--sa, 2))); }
+}
 </style>
 
-<div id="rot" role="status" aria-live="polite"><i></i><p>Gira tu celular a vertical para jugar</p></div>
 
 <main class="game">
 </head>
@@ -184,18 +188,27 @@ body.playing .pwb { display: flex; }
   var cv = $('cv'), ctx = cv.getContext('2d');
   // Calidad adaptativa: empieza en 2x y baja sola si el celular va lento (evita el lag)
   var QL = 0, QAUTO = 2;
+  var LAND_MQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 700px)') : null;
+  function applyView() {
+    var land = !!(LAND_MQ && LAND_MQ.matches), nW = land ? 720 : 360, nH = land ? 360 : 560;
+    if (nW !== W || nH !== H) {
+      W = nW; H = nH; QL = 0;
+      if (typeof joy === 'object' && joy) { JX = 62; JY = H - 72; joy.bx = JX; joy.by = JY; joy.on = false; }
+      var st = document.querySelector('.stage'); if (st) st.style.setProperty('--sa', String(W / H));
+    }
+    setQuality();
+  }
   function setQuality() {
     var rc = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    var need = Math.ceil((rc.width || 360) * dpr / 360 - 0.05);
+    var need = Math.ceil((rc.width || W) * dpr / W - 0.05);
     var q = Math.max(1.25, Math.min(QAUTO, need));
     if (q === QL) return;
-    QL = q; cv.width = Math.round(360 * q); cv.height = Math.round(560 * q);
-    ctx.setTransform(cv.width / 360, 0, 0, cv.height / 560, 0, 0);
+    QL = q; cv.width = Math.round(W * q); cv.height = Math.round(H * q);
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   }
-  setQuality();
-  window.addEventListener('resize', setQuality); window.addEventListener('orientationchange', setQuality);
-  if (window.ResizeObserver) new ResizeObserver(setQuality).observe(cv);
+  window.addEventListener('resize', applyView); window.addEventListener('orientationchange', applyView);
+  if (window.ResizeObserver) new ResizeObserver(applyView).observe(cv);
   var perfN = 0, perfSum = 0, perfWarm = 90;
   function perfWatch(raw) {
     if (perfWarm > 0) { perfWarm--; return; }
@@ -299,6 +312,7 @@ body.playing .pwb { display: flex; }
   var state = 'menu', fruitId = null, hero, en, eb, drops, fx, parts, cracks, wells, rings, markers, shells, zones, allies, allyB;
   var storm, rbs = [], delayed = [], guns = [], tsu = [], avs = [], suns = [], nd = [], quake, dark, shake, flash, wave, queue, spawnT, restT, score, best = 0, keys, atkT, orbT, toast, hakiLv, conq;
   var joy = { on: false, id: null, bx: JX, by: JY, dx: 0, dy: 0 };
+  applyView();
   var maxhp = 100, isBasic = false, grabs = [], gold = 0, bank = 0, hullLv = 0, fruitLv = 0, refLv = 0, cannonLv = 0, recruits = 0, shopMsg = '', cine = null, CA = 1, form = null, fruitWaves = 0;
   var cd = [0, 0, 0, 0, 0, 0], cdMax = [1, 1, 1, 22, 25, 45], last = performance.now(), strs = ['', '', '', '', '', ''], lastHud = '';
   var alS = [], nbs = [], almaCd = [0, 0], choqueT = 15, pops = [], evt = null, hitStop = 0, stats = { kills: 0, dmg: 0, ab: {} }, biome = 0, lava = [], gmarks = [], bHm = [], bTrl = [], bTor = [], lastAbT = -10;
@@ -6445,12 +6459,10 @@ body.playing .pwb { display: flex; }
     }
   }
 
-  var rotMQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 700px)') : null;
-  function rotBlocked() { return !!(rotMQ && rotMQ.matches); }
   function loop(now) {
     var dt = Math.min(0.05, (now - last) / 1000); perfWatch(now - last); last = now;
     if (hitStop > 0) { hitStop -= dt; }
-    else if (state === 'play' && !rotBlocked()) {
+    else if (state === 'play') {
       var sdt = dt; if (slowT > 0) { slowT -= dt; sdt = dt * 0.35; }
       if (cine) updateCine(dt); else update(sdt);
     }
