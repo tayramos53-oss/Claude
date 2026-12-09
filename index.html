@@ -127,7 +127,14 @@ body.playing .pwb { display: flex; }
 .tile small { opacity: .75; font-size: .58rem; }
 .tile.lock { opacity: .45; filter: grayscale(.85); }
 .tile.eq { background: rgba(255,210,74,.2); box-shadow: inset 0 0 0 2px #ffd24a; }
+#rot { position: fixed; inset: 0; z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #0b2a3f; color: #ffd24a; font-family: var(--f-display); text-align: center; padding: 24px; }
+#rot i { display: block; width: 46px; height: 74px; border: 4px solid #ffd24a; border-radius: 9px; transform: rotate(-90deg); animation: rotHint 1.6s ease-in-out infinite; }
+#rot p { margin: 0; font-size: 1.15rem; color: #fff; }
+@keyframes rotHint { 0%,30% { transform: rotate(-90deg); } 70%,100% { transform: rotate(0deg); } }
+@media (orientation: landscape) and (max-height: 700px) { #rot { display: flex; } }
 </style>
+
+<div id="rot" role="status" aria-live="polite"><i></i><p>Gira tu celular a vertical para jugar</p></div>
 
 <main class="game">
 </head>
@@ -6438,10 +6445,12 @@ body.playing .pwb { display: flex; }
     }
   }
 
+  var rotMQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 700px)') : null;
+  function rotBlocked() { return !!(rotMQ && rotMQ.matches); }
   function loop(now) {
     var dt = Math.min(0.05, (now - last) / 1000); perfWatch(now - last); last = now;
     if (hitStop > 0) { hitStop -= dt; }
-    else if (state === 'play') {
+    else if (state === 'play' && !rotBlocked()) {
       var sdt = dt; if (slowT > 0) { slowT -= dt; sdt = dt * 0.35; }
       if (cine) updateCine(dt); else update(sdt);
     }
