@@ -127,13 +127,15 @@ body.playing .pwb { display: flex; }
 .tile small { opacity: .75; font-size: .58rem; }
 .tile.lock { opacity: .45; filter: grayscale(.85); }
 .tile.eq { background: rgba(255,210,74,.2); box-shadow: inset 0 0 0 2px #ffd24a; }
-/* vista horizontal al jugar: mapa arriba, habilidades en una fila abajo */
+/* vista horizontal al jugar: el mapa llena toda la pantalla, HUD encima, habilidades en una fila abajo */
 @media (orientation: landscape) and (max-height: 700px) {
   body.playing { padding-block: 0; }
-  body.playing .game { max-width: none; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 4px; padding: 4px 10px 6px; box-sizing: border-box; }
-  body.playing .hud { grid-row: 1; }
-  body.playing .stage { grid-row: 2; justify-self: center; align-self: center; width: min(100%, calc((100svh - 110px) * var(--sa, 2))); }
-  body.playing .abil { grid-row: 3; width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  body.playing .game { max-width: none; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 4px; padding: 4px 10px 6px; box-sizing: border-box; }
+  body.playing .hud { grid-row: 1; grid-column: 1; align-self: start; z-index: 4; margin: 8px 12px 0; pointer-events: none; }
+  body.playing .hud button { pointer-events: auto; }
+  body.playing .stats { background: rgba(8, 28, 42, .55); border-radius: 12px; padding: 3px 10px; font-size: .8rem; text-shadow: 0 1px 3px #000; box-sizing: border-box; }
+  body.playing .stage { grid-row: 1; grid-column: 1; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; justify-self: stretch; align-self: stretch; }
+  body.playing .abil { grid-row: 2; width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
   body.playing .abil button { min-height: 54px; padding: 4px 2px; }
   body.playing .abil button span { font-size: .66rem; line-height: 1.1; }
   body.playing .abil button .ai { width: 22px; height: 22px; }
@@ -192,6 +194,16 @@ body.playing .pwb { display: flex; }
   var LAND_MQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 700px)') : null;
   function applyView() {
     var land = !!(LAND_MQ && LAND_MQ.matches), nW = land ? 720 : 360, nH = land ? 360 : 560;
+    if (land && document.body.classList.contains('playing')) {
+      // el mapa llena toda la zona: la vista se adapta a la forma real de la pantalla
+      var st0 = document.querySelector('.stage'), r0 = st0 && st0.getBoundingClientRect();
+      if (r0 && r0.width > 100 && r0.height > 60) {
+        var asp = Math.max(1.6, Math.min(3.33, r0.width / r0.height));
+        nW = 720; nH = Math.round(720 / asp);
+        if (nH < 270) { nH = 270; nW = Math.round(270 * asp); }
+        if (nH > 360) { nH = 360; nW = Math.round(360 * asp); }
+      }
+    }
     if (nW !== W || nH !== H) {
       W = nW; H = nH; QL = 0;
       if (typeof joy === 'object' && joy) { JX = 62; JY = H - 72; joy.bx = JX; joy.by = JY; joy.on = false; }
@@ -3056,7 +3068,7 @@ body.playing .pwb { display: flex; }
   function selLine() { return MODES[mode].name + ' · ' + ISLES[curIsle].name; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
-    state = 'menu'; document.body.classList.remove('playing');
+    state = 'menu'; document.body.classList.remove('playing'); applyView();
     capCommit();
     showOverlay('Isla de las Tres Frutas', 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
@@ -3072,7 +3084,7 @@ body.playing .pwb { display: flex; }
     backCard(showTitle);
   }
   function showModes() {
-    state = 'menu'; document.body.classList.remove('playing');
+    state = 'menu'; document.body.classList.remove('playing'); applyView();
     showOverlay('Elige el modo', 'Cada modo cambia las reglas de la partida.');
     MODE_IDS.forEach(function (id) {
       var M = MODES[id];
@@ -3081,7 +3093,7 @@ body.playing .pwb { display: flex; }
     backCard(showTitle);
   }
   function showIslands() {
-    state = 'menu'; document.body.classList.remove('playing');
+    state = 'menu'; document.body.classList.remove('playing'); applyView();
     showOverlay('Elige la isla', 'Modo: ' + MODES[mode].name + '. Cada isla tiene su propio paisaje y peligros.');
     ISLE_IDS.forEach(function (id) {
       var I = ISLES[id];
@@ -3094,7 +3106,7 @@ body.playing .pwb { display: flex; }
     return selLine() + '. ' + (mode !== 'practica' && best ? 'Mejor puntaje: ' + best + '. ' : '') + (bank && mode !== 'practica' ? 'Doblones guardados: ' + bank + '. ' : '') + MODES[mode].how;
   }
   function showFruits(title, text) {
-    document.body.classList.remove('playing');
+    document.body.classList.remove('playing'); applyView();
     showOverlay(title, text);
     var ids = Object.keys(FR);
     for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
@@ -3359,7 +3371,7 @@ body.playing .pwb { display: flex; }
   })();
 
   function startGame(id) {
-    Music.start(); document.body.classList.add('playing'); setIsland(curIsle); reset(); if (mode === 'practica') gold = 0; else { gold = bank; bank = 0; saveBank(); } setFruit(id); state = 'play'; $('overlay').hidden = true; last = performance.now();
+    Music.start(); document.body.classList.add('playing'); applyView(); setIsland(curIsle); reset(); if (mode === 'practica') gold = 0; else { gold = bank; bank = 0; saveBank(); } setFruit(id); state = 'play'; $('overlay').hidden = true; last = performance.now();
     cdMax[3] = 22; cd[3] = 4; cdMax[4] = 25; cd[4] = 0; cdMax[5] = 45; cd[5] = 25;
     if (mode === 'practica') { fruitWaves = 10; conq = true; cd[5] = 0; }
     startWave();
