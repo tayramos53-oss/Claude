@@ -619,7 +619,7 @@ body.playing .pwb { display: flex; }
   // --- cómo afectan las pasivas a toda la partida
   function pwDm(e) {
     var m = 1, s = eqSw(), t = eqSt();
-    if (s && s.dm) m *= s.dm;
+    if (s && s.dm) m *= s.dm * (1 + 0.1 * (swLevel(s.id) - 1));
     if (isBasic) {
       if (swIs('pesada')) m *= 1.4;
       if (stIs('ocho')) m *= 1.2;
@@ -1204,7 +1204,7 @@ body.playing .pwb { display: flex; }
   function showInv(fromPause) {
     var wrap = $('cards'), own = fromPause ? pwHas : pwOwn;
     state = fromPause ? 'pause' : 'menu';
-    showOverlay('Inventario', mode === 'practica' && fromPause ? 'Práctica: tienes todo desbloqueado. Toca un tesoro para equiparlo.' : 'Equipa 1 espada y 1 estilo de pelea. Los jefes sueltan tesoros nuevos.');
+    showOverlay('Inventario', mode === 'practica' && fromPause ? 'Práctica: tienes todo desbloqueado. Toca un tesoro para equiparlo.' : 'Equipa 1 espada y 1 estilo de pelea. Acero: ' + CAP.mat.acero + ' · Ámbar: ' + CAP.mat.ambar + '.');
     if (fromPause) $('resume').hidden = false;
     function sec(t) { var d = document.createElement('div'); d.className = 'sec'; d.textContent = t; wrap.appendChild(d); }
     function grid(ids) {
@@ -1231,6 +1231,11 @@ body.playing .pwb { display: flex; }
     var i1 = card(P.kind ? 'Estilo de pelea' : 'Espada', col, P.desc, 'Poder: ' + (P.id === 'seis' ? 'Técnica Veloz (7 técnicas)' : P.act) + ' · recarga ' + P.cd + ' s', function () {}, pwIconSvg(id, 'fi'));
     var i2 = card('Pasiva', col, P.pas, '', function () {});
     i1.style.pointerEvents = 'none'; i2.style.pointerEvents = 'none';
+    if (has && P.kind === 0) {
+      var cst = swUpgCost(id);
+      var up = card('Nivel ' + swLevel(id) + ' de 3', col, cst ? 'Mejorar a nivel ' + (swLevel(id) + 1) + ': +10 % de daño por nivel.' : 'Nivel máximo.', cst ? 'Cuesta ' + cst.acero + ' acero y ' + cst.ambar + ' ámbar. Tienes ' + CAP.mat.acero + ' y ' + CAP.mat.ambar + '.' : '', function () { if (swUpgrade(id)) { say('¡Espada mejorada!'); showPwDetail(id, fromPause); } else say('Te faltan materiales'); });
+      if (!cst) up.disabled = true;
+    }
     if (has) card(on ? 'Quitar' : 'Equipar', '#6fe08a', on ? 'Dejas libre este espacio.' : (P.kind ? 'Reemplaza el estilo que llevas.' : 'Reemplaza la espada que llevas.'), '', function () { pwEquip(id); showInv(fromPause); });
     else { var lk = card('Bloqueada', '#8d99ae', 'Consíguela como tesoro de los jefes (Aventura, Supervivencia o Jefes) o en el Cofre del Rey de la tienda del barco.', '', function () {}); lk.style.pointerEvents = 'none'; }
     backCard(function () { showInv(fromPause); });
@@ -1261,9 +1266,53 @@ body.playing .pwb { display: flex; }
   [0, 1].forEach(function (i) { $('pw' + i).addEventListener('pointerdown', function (e) { e.preventDefault(); usePw(i); }); });
   /*PW-END-C*/
 
+  // ====== Capitán: nivel guardado, rachas, materiales y mejora de espadas ======
+  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {} };
+  var runXp = 0, runMat = { acero: 0, ambar: 0 }, streak = 0;
+  function capLoad() {
+    try {
+      var o = JSON.parse(localStorage.getItem('isla-frutas-cap') || 'null');
+      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; }
+    } catch (e) {}
+  }
+  function capSave() { try { localStorage.setItem('isla-frutas-cap', JSON.stringify(CAP)); } catch (e) {} }
+  capLoad();
+  function capNeed(L) { return 40 + 25 * (L - 1); }
+  function capInfo(xp) { var L = 1, left = xp; while (left >= capNeed(L)) { left -= capNeed(L); L++; } return { lv: L, into: left, need: capNeed(L) }; }
+  function capLevel() { return capInfo(CAP.xp).lv; }
+  function capPerk() { return (capLevel() - 1) * 2; }             // +2 de vida máxima por nivel del capitán
+  function capCommit() {                                           // lo ganado en la partida pasa al perfil
+    if (mode !== 'practica') {
+      CAP.xp += runXp; CAP.mat.acero += runMat.acero; CAP.mat.ambar += runMat.ambar; capSave();
+    }
+    runXp = 0; runMat = { acero: 0, ambar: 0 };
+  }
+  var ISLE_LV = { templo: 1, hielo: 5, volcan: 10, selva: 15 };
+  function islandOpen(id) { return mode === 'practica' || capLevel() >= (ISLE_LV[id] || 1); }
+  function swLevel(id) { return Math.max(1, Math.min(3, CAP.lv[id] || 1)); }
+  var UPG = [null, null, { acero: 3, ambar: 1 }, { acero: 6, ambar: 3 }];   // costo para subir a nivel 2 y 3
+  function swUpgCost(id) { var L = swLevel(id); return L >= 3 ? null : UPG[L + 1]; }
+  function swUpgrade(id) {
+    var c = swUpgCost(id); if (!c || CAP.mat.acero < c.acero || CAP.mat.ambar < c.ambar) return false;
+    CAP.mat.acero -= c.acero; CAP.mat.ambar -= c.ambar; CAP.lv[id] = swLevel(id) + 1; capSave(); return true;
+  }
+  function streakMul() { return 1 + Math.min(streak, 30) * 0.03; }
+  function capKill(e) {                                            // se llama desde killE
+    if (mode === 'practica') return;
+    runXp += (e.type === 'boss' ? 40 : e.type === 'ship' ? 8 : 1) * streakMul();
+    streak++;
+    if (streak === 5 || streak === 10 || streak === 20) pops.push({ x: e.x, y: e.y - 40, t: 1.2, text: 'Racha x' + streak + '!' });
+    if (e.type === 'boss') { for (var a = 0; a < 3; a++) drops.push({ type: 'acero', x: e.x + rnd(-20, 20), y: e.y + rnd(-20, 20) }); for (var b = 0; b < 2; b++) drops.push({ type: 'ambar', x: e.x + rnd(-20, 20), y: e.y + rnd(-20, 20) }); }
+    else if (e.type === 'ship') { if (Math.random() < 0.7) drops.push({ type: 'acero', x: e.x, y: e.y }); if (Math.random() < 0.4) drops.push({ type: 'ambar', x: e.x, y: e.y }); }
+    else {
+      if (Math.random() < 0.05 + Math.min(streak, 20) * 0.004) drops.push({ type: 'acero', x: e.x, y: e.y });
+      if (Math.random() < 0.01 + Math.min(streak, 20) * 0.002) drops.push({ type: 'ambar', x: e.x, y: e.y });
+    }
+  }
+
   function reset() {
     hpa.t = 0;
-    mud = []; maxhp = 100; hero = { x: SX, y: SY, hp: 100, inv: 0, bal: 0, boost: 0, fx: 0, fy: -1, air: 0 }; pwReset();
+    mud = []; maxhp = 100 + capPerk(); streak = 0; hero = { x: SX, y: SY, hp: maxhp, inv: 0, bal: 0, boost: 0, fx: 0, fy: -1, air: 0 }; pwReset();
     cam.x = Math.max(0, Math.min(WW - W, hero.x - W / 2)); cam.y = Math.max(0, Math.min(WH - H, hero.y - H / 2)); grabs = [];
     gold = 0; hullLv = 0; fruitLv = 0; refLv = 0; cannonLv = 0; recruits = 0; shopMsg = ''; cine = null; form = null;
     en = []; eb = []; drops = []; fx = []; parts = []; cracks = []; wells = []; rings = []; markers = []; shells = []; zones = []; allies = []; allyB = []; domain = null; cerb = null; mirr = null; hakiT = 0;
@@ -1448,6 +1497,7 @@ body.playing .pwb { display: flex; }
     if (e.dead) return; e.dead = true; stats.kills++;
     if (e.type === 'ship' || e.type === 'boss') juice(0.05);
     if (e.type === 'boss') pwBossDrop();
+    capKill(e);
     if (form && form.id === 'llama') fireBlast(e.x, e.y);
     var big = e.type === 'ship' || e.type === 'boss';
     score += e.type === 'ship' ? (e.flag ? 300 : 100) : e.type === 'boss' ? 200 : 10;
@@ -1495,7 +1545,7 @@ body.playing .pwb { display: flex; }
     if (mastery.obs && Math.random() < 0.25) { hero.inv = 0.5; slowT = 0.9; burst(hero.x, hero.y, '#e8f4ff', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Observación! Esquivado' }); return; }
     if (hakiLv > 0 && Math.random() < 0.15 + (hakiLv - 1) * 0.005) { hero.inv = 0.5; burst(hero.x, hero.y, '#9aa6b5', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Esquivado!' }); return; }
     if ((swIs('grifo') && Math.random() < 0.12) || (stIs('ballet') && Math.random() < 0.1)) { hero.inv = 0.5; burst(hero.x, hero.y, '#d9a8ff', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Esquivado!' }); return; }
-    hero.hp -= d * 8 * (form ? 0.5 : 1) * pwTaken(); hero.inv = 1; shake = Math.max(shake, 6); burst(hero.x, hero.y, '#ff7a5c', 10); hud();
+    hero.hp -= d * 8 * (form ? 0.5 : 1) * pwTaken(); hero.inv = 1; streak = 0; shake = Math.max(shake, 6); burst(hero.x, hero.y, '#ff7a5c', 10); hud();
     if (hero.hp <= 0) gameOver();
   }
 
@@ -3006,7 +3056,8 @@ body.playing .pwb { display: flex; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
     state = 'menu'; document.body.classList.remove('playing');
-    showOverlay('Isla de las Tres Frutas', 'Hunde barcos, despierta el poder de tu fruta y defiende la isla. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
+    capCommit();
+    showOverlay('Isla de las Tres Frutas', 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
     card('Inventario', '#c98a4b', 'Espadas poderosas y estilos de pelea. Tienes ' + pwOwnN() + ' de 19.', pwEqLine(), function () { showInv(false); }, INV_ICON);
     card('Con amigos', '#6fb7ff', 'Juega con otras personas en línea.', 'Muy pronto', function () { showFriends(); });
@@ -3033,6 +3084,7 @@ body.playing .pwb { display: flex; }
     showOverlay('Elige la isla', 'Modo: ' + MODES[mode].name + '. Cada isla tiene su propio paisaje y peligros.');
     ISLE_IDS.forEach(function (id) {
       var I = ISLES[id];
+      if (!islandOpen(id)) { card(I.name, '#8d99ae', 'Se abre al llegar a nivel ' + ISLE_LV[id] + ' de capitán.', 'Bloqueada', function () {}, isleIcon(id)).disabled = true; return; }
       card(I.name, I.color, I.desc, 'Tamaño: ' + I.size, function () { curIsle = id; saveSel(); showFruits('Elige tu fruta', fruitIntro()); }, isleIcon(id));
     });
     backCard(showModes);
@@ -3049,6 +3101,7 @@ body.playing .pwb { display: flex; }
     card('☰ Menú', '#8d99ae', 'Cambiar de modo o de isla, o jugar con amigos.', selLine(), function () { showTitle(); });
   }
   function quitRun() {
+    capCommit();
     if (mode !== 'practica') {
       if (score > best) { best = score; saveBest(); }
       bank = Math.min(400, Math.floor(gold / 2)); saveBank();
@@ -3316,7 +3369,8 @@ body.playing .pwb { display: flex; }
     var nb = score > best;
     if (nb) { best = score; saveBest(); }
     bank = Math.min(400, Math.floor(gold / 2)); saveBank();
-    showFruits(nb ? '¡Nuevo récord!' : 'La isla ha caído', resumenFinal() + ' Perdiste la mitad del botín y guardaste ' + bank + ' doblones para la próxima travesía.');
+    var gxp = Math.round(runXp), gac = runMat.acero, gam = runMat.ambar; capCommit();
+    showFruits(nb ? '¡Nuevo récord!' : 'La isla ha caído', resumenFinal() + ' Perdiste la mitad del botín y guardaste ' + bank + ' doblones para la próxima travesía. Ganaste ' + gxp + ' XP, ' + gac + ' acero y ' + gam + ' ámbar.');
   }
   function pauseGame() {
     if (state !== 'play') return;
@@ -3747,6 +3801,7 @@ body.playing .pwb { display: flex; }
         else if (dr.type === 'chest') { Sfx.coin(); score += 25; gold += 25; burst(dr.x, dr.y, '#ffd24a', 14); }
         else if (dr.type === 'heart') { hero.hp = Math.min(maxhp, hero.hp + 15); burst(dr.x, dr.y, '#ff7a9a', 8); }
         else if (dr.type === 'soul') { hero.hp = Math.min(maxhp, hero.hp + 5); burst(dr.x, dr.y, '#ff8fd8', 6); }
+        else if (dr.type === 'acero' || dr.type === 'ambar') { if (mode !== 'practica') runMat[dr.type]++; Sfx.coin(); burst(dr.x, dr.y, dr.type === 'acero' ? '#c9d6e6' : '#ffb347', 6); pops.push({ x: dr.x, y: dr.y - 12, t: 0.6, text: dr.type === 'acero' ? '+1 Acero' : '+1 Ámbar' }); }
         else { for (var q = 0; q < 3; q++) cd[q] = Math.max(0, cd[q] - 3); hero.boost = 3; burst(dr.x, dr.y, '#c8f2ff', 12); say('¡Rayo atrapado!'); }
         hud();
       }
@@ -6251,6 +6306,8 @@ body.playing .pwb { display: flex; }
       if (dr.type === 'berry') { ctx.fillStyle = '#ffcf3d'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 1.5; ctx.stroke(); }
       else if (dr.type === 'chest') { ctx.fillStyle = '#7a4a22'; ctx.fillRect(dr.x - 9, dr.y - 6, 18, 13); ctx.fillStyle = '#9a6030'; ctx.fillRect(dr.x - 9, dr.y - 9, 18, 5); ctx.fillStyle = '#ffcf3d'; ctx.fillRect(dr.x - 2, dr.y - 5, 4, 6); }
       else if (dr.type === 'heart') { ctx.fillStyle = '#ff5a7a'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', dr.x, dr.y); }
+      else if (dr.type === 'acero') { ctx.fillStyle = '#9aa6b5'; ctx.beginPath(); ctx.moveTo(dr.x - 9, dr.y - 4); ctx.lineTo(dr.x - 5, dr.y - 8); ctx.lineTo(dr.x + 9, dr.y - 8); ctx.lineTo(dr.x + 5, dr.y + 2); ctx.lineTo(dr.x - 9, dr.y + 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e8eef5'; ctx.lineWidth = 1.2; ctx.stroke(); }
+      else if (dr.type === 'ambar') { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(dr.x, dr.y - 8); ctx.lineTo(dr.x + 6, dr.y); ctx.lineTo(dr.x, dr.y + 8); ctx.lineTo(dr.x - 6, dr.y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff1c8'; ctx.lineWidth = 1; ctx.stroke(); }
       else if (dr.type === 'soul') { ctx.fillStyle = 'rgba(255,143,216,' + (0.6 + 0.3 * Math.sin(performance.now() / 120)) + ')'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(dr.x - 2, dr.y - 2, 2, 0, 7); ctx.fill(); }
       else { ctx.fillStyle = 'rgba(160,230,255,' + (0.5 + 0.3 * Math.sin(performance.now() / 120)) + ')'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚡', dr.x, dr.y + 1); }
     });
