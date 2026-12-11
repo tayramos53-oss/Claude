@@ -1,12 +1,12 @@
 {
-  "name": "Isla de las Tres Frutas",
-  "short_name": "Tres Frutas",
+  "name": "El Tesoro Oculto",
+  "short_name": "Tesoro Oculto",
   "description": "Juego de piratas y frutas: hunde barcos, despierta poderes y sobrevive a las oleadas.",
   "lang": "es",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0b2a3f",
   "theme_color": "#0b2a3f",
   "icons": [
