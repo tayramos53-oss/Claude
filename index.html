@@ -139,6 +139,11 @@ body.playing .pwb { display: flex; }
   body.playing .abil button { min-height: 54px; padding: 4px 2px; }
   body.playing .abil button span { font-size: .66rem; line-height: 1.1; }
   body.playing .abil button .ai { width: 22px; height: 22px; }
+  /* menús en horizontal: la tarjeta ocupa toda la pantalla */
+  body:not(.playing) .game { max-width: 620px; }
+  body:not(.playing) .stage { aspect-ratio: auto; height: calc(100svh - 92px); }
+  body:not(.playing) .abil { display: none; }
+  body:not(.playing) .help { display: none; }
 }
 </style>
 
@@ -648,8 +653,8 @@ body.playing .pwb { display: flex; }
   function pwPierce() { return stIs('agua') || stIs('ocho'); }
   function pwSpeed() { return (stIs('seis') ? 1.1 : 1) * (stIs('pierna') ? 1.15 : 1) * (stIs('ballet') ? 1.05 : 1) * (pwT.moon > 0 ? 1.5 : 1) * (pwT.happy > 0 ? 1.5 : 1); }
   function pwAtk() { return (pwT.fury > 0 ? 1.6 : 1) * (pwT.moon > 0 ? 1.4 : 1) * (pwT.happy > 0 ? 1.5 : 1); }
-  function pwCdRate() { return (swIs('blanca') ? 1.1 : 1) * (pwT.moon > 0 ? 2 : 1); }
-  function pwTaken() { return swIs('titan') ? 0.8 : 1; }
+  function pwCdRate() { return (swIs('blanca') ? 1.1 : 1) * (pwT.moon > 0 ? 2 : 1) * talMul('cd'); }
+  function pwTaken() { return (swIs('titan') ? 0.8 : 1) * talMul('def'); }
   function pwSyn() { return pwCur === 'esgrima' && eqSw() ? 1.5 : 1; }
   /*PW-END-A*/
 
@@ -1280,12 +1285,12 @@ body.playing .pwb { display: flex; }
   /*PW-END-C*/
 
   // ====== Capitán: nivel guardado, rachas, materiales y mejora de espadas ======
-  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 } };
+  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 }, tal: {}, bonus: 0, camp: {} };
   var runXp = 0, runMat = { acero: 0, ambar: 0 }, streak = 0;
   function capLoad() {
     try {
       var o = JSON.parse(localStorage.getItem('isla-frutas-cap') || 'null');
-      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; }
+      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; CAP.tal = o.tal || {}; CAP.bonus = +o.bonus || 0; CAP.camp = o.camp || {}; }
     } catch (e) {}
   }
   function capSave() { try { localStorage.setItem('isla-frutas-cap', JSON.stringify(CAP)); } catch (e) {} }
@@ -1293,7 +1298,7 @@ body.playing .pwb { display: flex; }
   function capNeed(L) { return 40 + 25 * (L - 1); }
   function capInfo(xp) { var L = 1, left = xp; while (left >= capNeed(L)) { left -= capNeed(L); L++; } return { lv: L, into: left, need: capNeed(L) }; }
   function capLevel() { return capInfo(CAP.xp).lv; }
-  function capPerk() { return (capLevel() - 1) * 2; }             // +2 de vida máxima por nivel del capitán
+  function capPerk() { return (capLevel() - 1) * 2 + talRank('hp') * 4; }             // +2 de vida máxima por nivel del capitán
   function capCommit() {                                           // lo ganado en la partida pasa al perfil
     if (mode !== 'practica') {
       CAP.xp += runXp; CAP.mat.acero += runMat.acero; CAP.mat.ambar += runMat.ambar; capSave();
@@ -1312,14 +1317,14 @@ body.playing .pwb { display: flex; }
   function streakMul() { return 1 + Math.min(streak, 30) * 0.03; }
   function capKill(e) {                                            // se llama desde killE
     if (mode === 'practica') return;
-    runXp += (e.type === 'boss' ? 40 : e.type === 'ship' ? 8 : 1) * streakMul();
+    runXp += (e.type === 'boss' ? 40 : e.type === 'ship' ? 8 : 1) * streakMul() * talMul('xp');
     streak++; nvKill(e);
     if (streak === 5 || streak === 10 || streak === 20) pops.push({ x: e.x, y: e.y - 40, t: 1.2, text: 'Racha x' + streak + '!' });
     if (e.type === 'boss') { for (var a = 0; a < 3; a++) drops.push({ type: 'acero', x: e.x + rnd(-20, 20), y: e.y + rnd(-20, 20) }); for (var b = 0; b < 2; b++) drops.push({ type: 'ambar', x: e.x + rnd(-20, 20), y: e.y + rnd(-20, 20) }); }
     else if (e.type === 'ship') { if (Math.random() < 0.7) drops.push({ type: 'acero', x: e.x, y: e.y }); if (Math.random() < 0.4) drops.push({ type: 'ambar', x: e.x, y: e.y }); }
     else {
-      if (Math.random() < 0.05 + Math.min(streak, 20) * 0.004) drops.push({ type: 'acero', x: e.x, y: e.y });
-      if (Math.random() < 0.01 + Math.min(streak, 20) * 0.002) drops.push({ type: 'ambar', x: e.x, y: e.y });
+      if (Math.random() < (0.05 + Math.min(streak, 20) * 0.004) * talMul('mat')) drops.push({ type: 'acero', x: e.x, y: e.y });
+      if (Math.random() < (0.01 + Math.min(streak, 20) * 0.002) * talMul('mat')) drops.push({ type: 'ambar', x: e.x, y: e.y });
     }
   }
 
@@ -1351,7 +1356,9 @@ body.playing .pwb { display: flex; }
     { id: 'c10', n: 'Buscatesoros', d: 'Abre 10 cofres escondidos', k: 'cofre', v: 10 },
     { id: 'e10', n: 'Cazaélites', d: 'Derrota 10 enemigos élite', k: 'elite', v: 10 },
     { id: 'x50', n: 'Alquimista', d: 'Haz 50 combos elementales', k: 'combo', v: 50 },
-    { id: 't5', n: 'Artesano', d: 'Fabrica 5 objetos en el taller', k: 'taller', v: 5 }
+    { id: 't5', n: 'Artesano', d: 'Fabrica 5 objetos en el taller', k: 'taller', v: 5 },
+    { id: 'p3', n: 'Mente de las ruinas', d: 'Resuelve 3 puzles de ruinas', k: 'puzle', v: 3 },
+    { id: 'cg5', n: 'Cronista', d: 'Completa 5 retos de campaña', k: 'campaña', v: 5 }
   ];
   function achAdd(k, n, force) { if (mode === 'practica' && !force) return; CAP.ast[k] = (CAP.ast[k] || 0) + n; achCheck(); }
   function achMax(k, v) { if (mode === 'practica') return; if (v > (CAP.ast[k] || 0)) { CAP.ast[k] = v; achCheck(); } }
@@ -1370,7 +1377,7 @@ body.playing .pwb { display: flex; }
       var ok = CAP.ach[a.id], cur = Math.min(a.v, CAP.ast[a.k] || 0);
       card((ok ? '✓ ' : '') + a.n, ok ? '#6fe08a' : '#8d99ae', a.d, ok ? 'Conseguido' : cur + ' / ' + a.v, function () {});
     });
-    backCard(showTitle);
+    backCard(showCapitan);
   }
   // -- misiones de la partida
   var MDEF = [
@@ -1388,6 +1395,7 @@ body.playing .pwb { display: flex; }
     for (var i = 0; i < 3; i++) { var d = pool[i]; missions.push({ id: d.id, n: d.n[tier], t: d.t.replace('{n}', d.n[tier]), p: 0, done: false, tier: tier }); }
   }
   function missProg(id, v, abs) {
+    campProg(id, v, abs);
     missions.forEach(function (m) {
       if (m.done || m.id !== id) return;
       m.p = abs ? Math.max(m.p, v) : m.p + v;
@@ -1452,9 +1460,10 @@ body.playing .pwb { display: flex; }
   // -- eventos nuevos: lluvia de doblones, mercader errante, altar antiguo
   function startNev() {
     var pk = Math.random(), p;
-    if (pk < 0.34) { nev = { k: 'lluvia', t: 13, sp: 0 }; say('¡Lluvia de doblones! Recógelos'); }
-    else if (pk < 0.67) { p = nvPlace(200, 460); nev = { k: 'mercader', x: p.x, y: p.y, t: 45, prog: 0, cost: 50 + wave * 3, warn: 0 }; say('Mercader errante: ' + nev.cost + ' doblones por materiales'); }
-    else { p = nvPlace(220, 480); nev = { k: 'altar', x: p.x, y: p.y, t: 50, prog: 0 }; say('Altar antiguo: quédate en el círculo'); }
+    if (pk < 0.25) { nev = { k: 'lluvia', t: 13, sp: 0 }; say('¡Lluvia de doblones! Recógelos'); }
+    else if (pk < 0.5) { p = nvPlace(200, 460); nev = { k: 'mercader', x: p.x, y: p.y, t: 45, prog: 0, cost: 50 + wave * 3, warn: 0 }; say('Mercader errante: ' + nev.cost + ' doblones por materiales'); }
+    else if (pk < 0.75) { p = nvPlace(220, 480); nev = { k: 'altar', x: p.x, y: p.y, t: 50, prog: 0 }; say('Altar antiguo: quédate en el círculo'); }
+    else ruinasStart();
   }
   function bless() {
     var k = Math.floor(Math.random() * 4), tx;
@@ -1476,7 +1485,8 @@ body.playing .pwb { display: flex; }
       if (n.t <= 0) { nev = null; say('Terminó la lluvia'); }
       return;
     }
-    n.t -= dt; if (n.t <= 0) { nev = null; say(n.k === 'mercader' ? 'El mercader se fue' : 'El altar se apagó'); return; }
+    n.t -= dt; if (n.t <= 0) { nev = null; say(n.k === 'mercader' ? 'El mercader se fue' : n.k === 'ruinas' ? 'Las ruinas se cerraron' : 'El altar se apagó'); return; }
+    if (n.k === 'ruinas') { ruinasUpd(n, dt); return; }
     var inn = Math.hypot(hero.x - n.x, hero.y - n.y) < 64;
     if (n.k === 'mercader') {
       if (n.warn > 0) n.warn -= dt;
@@ -1512,6 +1522,7 @@ body.playing .pwb { display: flex; }
     });
     ctx.globalAlpha = 1;
     if (frenzyT > 0) { ctx.strokeStyle = 'rgba(255,140,40,' + (0.5 + 0.3 * Math.sin(t * 12)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hero.x, hero.y, 21, 0, 7); ctx.stroke(); }
+    if (nev && nev.k === 'ruinas') drawRuinas(t);
     if (nev && (nev.k === 'mercader' || nev.k === 'altar')) {
       var n = nev, col = n.k === 'mercader' ? '#ffd24a' : '#c8a2ff', goal = n.k === 'mercader' ? 2.5 : 5;
       ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(n.x, n.y, 64, 0, 7); ctx.stroke(); ctx.setLineDash([]);
@@ -1540,7 +1551,7 @@ body.playing .pwb { display: flex; }
     }
     ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center';
     if (nev) {
-      var tx = nev.k === 'lluvia' ? 'LLUVIA DE DOBLONES ' + Math.ceil(Math.max(0, nev.t)) + 's' : nev.k === 'mercader' ? 'MERCADER · ' + nev.cost + ' doblones' : 'ALTAR ANTIGUO ' + Math.round(nev.prog / 5 * 100) + '%';
+      var tx = nev.k === 'lluvia' ? 'LLUVIA DE DOBLONES ' + Math.ceil(Math.max(0, nev.t)) + 's' : nev.k === 'mercader' ? 'MERCADER · ' + nev.cost + ' doblones' : nev.k === 'ruinas' ? 'RUINAS ' + (nev.next - 1) + '/3 · ' + Math.ceil(Math.max(0, nev.t)) + 's' + (nev.show > 0 ? ' · MEMORIZA' : '') : 'ALTAR ANTIGUO ' + Math.round(nev.prog / 5 * 100) + '%';
       ctx.fillStyle = 'rgba(8,28,42,.7)'; ctx.fillRect(W / 2 - 90, 82, 180, 16); ctx.fillStyle = '#ffd24a'; ctx.fillText(tx, W / 2, 90);
     }
     if (frenzyT > 0) { ctx.fillStyle = '#ff9a3c'; ctx.fillText('¡FRENESÍ! ' + Math.ceil(frenzyT) + 's', W / 2, 108); }
@@ -1565,13 +1576,134 @@ body.playing .pwb { display: flex; }
       });
       if (!ok) b.disabled = true;
     });
-    backCard(showTitle);
+    backCard(showCapitan);
   }
   function nvStart() {
     if (mode !== 'practica' && CAP.elx > 0) { CAP.elx--; blessDm *= 1.15; capSave(); pops.push({ x: hero.x, y: hero.y - 40, t: 1.6, text: 'Elixir de fuerza: +15% daño' }); }
   }
   function nvWave() { missProg('nivel', wave, true); achMax('nivel', wave); hidPlace(); capSave(); }
-  function nvReset() { nev = null; hid = []; frenzyT = 0; blessDm = 1; blessGold = 1; blessSpd = 1; missInit(); }
+  function nvReset() { nev = null; hid = []; frenzyT = 0; blessDm = talMul('dm'); blessGold = talMul('gold'); blessSpd = talMul('spd'); missInit(); }
+
+  // ====== Etapa 1: talentos, campaña por isla, puzle de ruinas y menú Capitán ======
+  var TALS = [
+    { id: 'dm', n: 'Fuerza', d: '+3% de daño', per: 0.03, c: '#ff7a5c' },
+    { id: 'hp', n: 'Vitalidad', d: '+4 de vida máxima', per: 4, c: '#ff7a9a' },
+    { id: 'spd', n: 'Zancada', d: '+2% de velocidad', per: 0.02, c: '#6fe08a' },
+    { id: 'gold', n: 'Fortuna', d: '+5% de doblones', per: 0.05, c: '#ffd24a' },
+    { id: 'mat', n: 'Cazatesoros', d: '+10% de materiales', per: 0.10, c: '#c9d6e6' },
+    { id: 'xp', n: 'Sabiduría', d: '+5% de XP', per: 0.05, c: '#c8a2ff' },
+    { id: 'def', n: 'Guardián', d: '-2% de daño recibido', per: -0.02, c: '#6a8cff' },
+    { id: 'cd', n: 'Reflejos', d: '+3% de recarga', per: 0.03, c: '#7fd0f5' }
+  ];
+  var TAL_MAX = 5;
+  function talRank(id) { return Math.max(0, Math.min(TAL_MAX, (CAP.tal && CAP.tal[id]) || 0)); }
+  function talMul(id) { for (var i = 0; i < TALS.length; i++) if (TALS[i].id === id) return 1 + TALS[i].per * talRank(id); return 1; }
+  function talSpent() { var n = 0; TALS.forEach(function (t) { n += talRank(t.id); }); return n; }
+  function talPts() { return Math.max(0, (capLevel() - 1) + (CAP.bonus || 0) - talSpent()); }
+  function showTalents(msg) {
+    state = 'menu';
+    showOverlay('Talentos', (msg ? msg + ' ' : '') + 'Puntos libres: ' + talPts() + '. Ganas 1 por cada nivel de capitán y 1 por cada isla que completes en la campaña.');
+    TALS.forEach(function (t) {
+      var r = talRank(t.id), can = talPts() > 0 && r < TAL_MAX;
+      var b = card(t.n + '  ' + new Array(r + 1).join('●') + new Array(TAL_MAX - r + 1).join('○'), t.c, t.d + ' por rango.', r >= TAL_MAX ? 'Al máximo' : (can ? 'Toca para mejorar (1 punto)' : 'Sin puntos libres'), function () {
+        if (!can) return; CAP.tal[t.id] = r + 1; capSave(); Sfx.coin(); showTalents('Mejoraste ' + t.n + '.');
+      });
+      if (!can) b.disabled = true;
+    });
+    if (talSpent() > 0) card('Reiniciar talentos', '#8d99ae', 'Recuperas todos los puntos gastados.', 'Gratis', function () { CAP.tal = {}; capSave(); showTalents('Talentos reiniciados.'); });
+    backCard(showCapitan);
+  }
+  // -- campaña: 5 retos por isla, el progreso se guarda
+  var CAMP = {
+    templo: [{ t: 'Llega al nivel 4', k: 'nivel', v: 4 }, { t: 'Derrota 60 enemigos', k: 'kills', v: 60 }, { t: 'Abre 2 cofres escondidos', k: 'cofre', v: 2 }, { t: 'Derrota 1 jefe', k: 'boss', v: 1 }, { t: 'Llega al nivel 8', k: 'nivel', v: 8 }],
+    hielo: [{ t: 'Llega al nivel 4', k: 'nivel', v: 4 }, { t: 'Haz 5 combos elementales', k: 'combo', v: 5 }, { t: 'Derrota 80 enemigos', k: 'kills', v: 80 }, { t: 'Derrota 2 élites', k: 'elite', v: 2 }, { t: 'Derrota 1 jefe', k: 'boss', v: 1 }],
+    volcan: [{ t: 'Llega al nivel 5', k: 'nivel', v: 5 }, { t: 'Derrota 100 enemigos', k: 'kills', v: 100 }, { t: 'Abre 3 cofres escondidos', k: 'cofre', v: 3 }, { t: 'Derrota 3 élites', k: 'elite', v: 3 }, { t: 'Derrota 2 jefes', k: 'boss', v: 2 }],
+    selva: [{ t: 'Llega al nivel 6', k: 'nivel', v: 6 }, { t: 'Derrota 120 enemigos', k: 'kills', v: 120 }, { t: 'Haz 8 combos elementales', k: 'combo', v: 8 }, { t: 'Derrota 4 élites', k: 'elite', v: 4 }, { t: 'Derrota 2 jefes', k: 'boss', v: 2 }]
+  };
+  function campSt(id) { return CAP.camp[id] || (CAP.camp[id] = { i: 0, p: 0 }); }
+  function campProg(k, v, abs) {
+    if (mode === 'practica') return;
+    var L = CAMP[curIsle]; if (!L) return;
+    var c = campSt(curIsle); if (c.i >= L.length) return;
+    var s = L[c.i]; if (s.k !== k) return;
+    c.p = abs ? Math.max(c.p, v) : c.p + v;
+    if (c.p >= s.v) campDone(c, s, L);
+  }
+  function campDone(c, s, L) {
+    var last = c.i === L.length - 1, xp = last ? 150 : 40 + 20 * c.i, ac = last ? 3 : 1;
+    runXp += xp; runMat.acero += ac; if (last) { runMat.ambar += 2; CAP.bonus = (CAP.bonus || 0) + 1; }
+    c.i++; c.p = 0; capSave(); achAdd('campaña', 1);
+    say('Campaña: ' + s.t + ' ✓ +' + xp + ' XP' + (last ? ' · ¡Isla completada! +1 punto de talento' : ''));
+    Sfx.coin(); ring(hero.x, hero.y, 10, 120, 0.6, '#6fb7ff', 6);
+  }
+  function showCampana() {
+    state = 'menu';
+    showOverlay('Campaña', 'Cada isla tiene 5 retos. El progreso se guarda. Al terminar una isla ganas un punto de talento.');
+    ISLE_IDS.forEach(function (id) {
+      var L = CAMP[id], I = ISLES[id]; if (!L) return;
+      var c = campSt(id), open = capLevel() >= (ISLE_LV[id] || 1), l1, l2 = '';
+      if (c.i >= L.length) { l1 = '✓ Isla completada'; l2 = '5 de 5 retos'; }
+      else if (!open) { l1 = 'Se abre en el nivel ' + ISLE_LV[id] + ' de capitán.'; l2 = 'Bloqueada'; }
+      else { l1 = 'Reto ' + (c.i + 1) + ' de ' + L.length + ': ' + L[c.i].t; l2 = Math.min(c.p, L[c.i].v) + ' / ' + L[c.i].v; }
+      var b = card(I.name, c.i >= L.length ? '#6fe08a' : I.color, l1, l2, function () {}, ISLE_ICON[id] ? isleIcon(id) : '');
+      if (!open && c.i < L.length) b.disabled = true;
+    });
+    backCard(showCapitan);
+  }
+  function showCapitan() {
+    state = 'menu';
+    showOverlay('Capitán', 'Nivel ' + capLevel() + ' · Puntos de talento ' + talPts() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + '.');
+    card('Talentos', '#c8a2ff', 'Mejoras permanentes para tu capitán.', 'Puntos libres: ' + talPts(), function () { showTalents(''); });
+    card('Campaña', '#6fb7ff', 'Retos por isla con premios.', ISLE_IDS.filter(function (id) { return CAMP[id] && campSt(id).i >= CAMP[id].length; }).length + ' de ' + ISLE_IDS.filter(function (id) { return CAMP[id]; }).length + ' islas completadas', function () { showCampana(); });
+    card('Taller', '#ffb347', 'Fabrica pociones y elixires con acero y ámbar.', 'Pociones ' + CAP.pot + ' · Elixires ' + CAP.elx, function () { showTaller(''); });
+    card('Logros', '#6fe08a', 'Retos que dan XP de capitán.', ACH.filter(function (a) { return CAP.ach[a.id]; }).length + ' de ' + ACH.length + ' conseguidos', function () { showLogros(); });
+    backCard(showTitle);
+  }
+  // -- ruinas: puzle de memoria con 3 pilares
+  function ruinasStart() {
+    var P = nvPlace(180, 380), pil = [{ x: P.x, y: P.y }], q = 0;
+    while (pil.length < 3 && q++ < 300) {
+      var a = Math.random() * 6.283, d = rnd(120, 230), last = pil[pil.length - 1];
+      var x = nvCl(last.x + Math.cos(a) * d, 90, WW - 90), y = nvCl(last.y + Math.sin(a) * d, 150, WH - 130);
+      if (pil.every(function (o) { return Math.hypot(o.x - x, o.y - y) > 110; })) pil.push({ x: x, y: y });
+    }
+    while (pil.length < 3) pil.push({ x: nvCl(P.x + pil.length * 130, 90, WW - 90), y: P.y });
+    var ord = [1, 2, 3].sort(function () { return Math.random() - 0.5; });
+    pil.forEach(function (p, i) { p.n = ord[i]; p.on = false; p.lock = 0; });
+    nev = { k: 'ruinas', t: 70, pil: pil, next: 1, show: 5 };
+    say('Ruinas antiguas: memoriza el orden 1, 2, 3');
+  }
+  function ruinasUpd(n, dt) {
+    if (n.show > 0) n.show -= dt;
+    n.pil.forEach(function (p) {
+      if (p.lock > 0) p.lock -= dt;
+      if (!nev || p.on || Math.hypot(hero.x - p.x, hero.y - p.y) > 34) return;
+      if (p.n === n.next) {
+        p.on = true; n.next++; ring(p.x, p.y, 6, 70, 0.4, '#6fe08a', 5); Sfx.coin();
+        if (n.next > 3) ruinasWin();
+      } else if (!(p.lock > 0)) {
+        n.pil.forEach(function (o) { o.on = false; }); n.next = 1; n.show = 2.5; p.lock = 1.5;
+        ring(p.x, p.y, 6, 70, 0.4, '#ff6a5c', 5); if (Sfx.warn) Sfx.warn(); pops.push({ x: p.x, y: p.y - 34, t: 1, text: '¡Orden equivocado!' });
+      }
+    });
+  }
+  function ruinasWin() {
+    nev = null; Sfx.coin(); say('¡Ruinas resueltas! El tesoro es tuyo');
+    for (var i = 0; i < 4; i++) drops.push({ type: 'chest', x: hero.x + rnd(-40, 40), y: hero.y + rnd(-40, 40) });
+    drops.push({ type: 'acero', x: hero.x + 20, y: hero.y }, { type: 'acero', x: hero.x - 20, y: hero.y }, { type: 'ambar', x: hero.x, y: hero.y + 20 }, { type: 'heart', x: hero.x, y: hero.y - 20 });
+    ring(hero.x, hero.y, 10, 130, 0.7, '#6fe08a', 7); burst(hero.x, hero.y, '#6fe08a', 26);
+    achAdd('puzle', 1);
+  }
+  function drawRuinas(t) {
+    nev.pil.forEach(function (p) {
+      var vis = p.on || nev.show > 0, col = p.on ? '#6fe08a' : (p.lock > 0 ? '#ff6a5c' : '#c8a2ff');
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(p.x, p.y, 34, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#8d96a3'; ctx.fillRect(p.x - 9, p.y - 22, 18, 30); ctx.fillStyle = '#aab3bf'; ctx.fillRect(p.x - 12, p.y - 26, 24, 6); ctx.fillRect(p.x - 12, p.y + 6, 24, 5);
+      ctx.fillStyle = p.on ? 'rgba(111,224,138,.9)' : 'rgba(200,162,255,' + (vis ? 0.9 : 0.35 + 0.2 * Math.sin(t * 3)) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y - 8, 5, 0, 7); ctx.fill();
+      ctx.font = '800 15px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a1a4a'; ctx.lineWidth = 3;
+      if (vis) { ctx.strokeText(String(p.n), p.x, p.y - 38); ctx.fillText(String(p.n), p.x, p.y - 38); } else ctx.fillText('?', p.x, p.y - 38);
+    });
+  }
 
   function reset() {
     hpa.t = 0;
@@ -3327,8 +3459,7 @@ body.playing .pwb { display: flex; }
     showOverlay('Isla de las Tres Frutas', (dm ? dm + ' ' : '') + 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
     card('Inventario', '#c98a4b', 'Espadas poderosas y estilos de pelea. Tienes ' + pwOwnN() + ' de 19.', pwEqLine(), function () { showInv(false); }, INV_ICON);
-    card('Taller', '#ffb347', 'Fabrica pociones y elixires con acero y ámbar.', 'Pociones ' + CAP.pot + ' · Elixires ' + CAP.elx, function () { showTaller(''); });
-    card('Logros', '#6fe08a', 'Retos que dan XP de capitán.', ACH.filter(function (a) { return CAP.ach[a.id]; }).length + ' de ' + ACH.length + ' conseguidos', function () { showLogros(); });
+    card('Capitán', '#c8a2ff', 'Talentos, campaña, taller y logros.', 'Nivel ' + capLevel() + (talPts() ? ' · ' + talPts() + ' puntos de talento libres' : ''), function () { showCapitan(); });
     card('Con amigos', '#6fb7ff', 'Juega con otras personas en línea.', 'Muy pronto', function () { showFriends(); });
   }
   function showFriends() {
