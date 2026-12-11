@@ -1280,12 +1280,12 @@ body.playing .pwb { display: flex; }
   /*PW-END-C*/
 
   // ====== Capitán: nivel guardado, rachas, materiales y mejora de espadas ======
-  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {} };
+  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 } };
   var runXp = 0, runMat = { acero: 0, ambar: 0 }, streak = 0;
   function capLoad() {
     try {
       var o = JSON.parse(localStorage.getItem('isla-frutas-cap') || 'null');
-      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; }
+      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; }
     } catch (e) {}
   }
   function capSave() { try { localStorage.setItem('isla-frutas-cap', JSON.stringify(CAP)); } catch (e) {} }
@@ -1313,7 +1313,7 @@ body.playing .pwb { display: flex; }
   function capKill(e) {                                            // se llama desde killE
     if (mode === 'practica') return;
     runXp += (e.type === 'boss' ? 40 : e.type === 'ship' ? 8 : 1) * streakMul();
-    streak++;
+    streak++; nvKill(e);
     if (streak === 5 || streak === 10 || streak === 20) pops.push({ x: e.x, y: e.y - 40, t: 1.2, text: 'Racha x' + streak + '!' });
     if (e.type === 'boss') { for (var a = 0; a < 3; a++) drops.push({ type: 'acero', x: e.x + rnd(-20, 20), y: e.y + rnd(-20, 20) }); for (var b = 0; b < 2; b++) drops.push({ type: 'ambar', x: e.x + rnd(-20, 20), y: e.y + rnd(-20, 20) }); }
     else if (e.type === 'ship') { if (Math.random() < 0.7) drops.push({ type: 'acero', x: e.x, y: e.y }); if (Math.random() < 0.4) drops.push({ type: 'ambar', x: e.x, y: e.y }); }
@@ -1323,6 +1323,256 @@ body.playing .pwb { display: flex; }
     }
   }
 
+  // ====== Novedades: misiones, eventos nuevos, cofres escondidos, élite, frenesí, taller, logros, recompensa diaria ======
+  var nev = null, missions = [], hid = [], frenzyT = 0, blessDm = 1, blessGold = 1, blessSpd = 1, dailyMsg = '';
+  function nvCl(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function nvPlace(minD, maxD) {
+    var x, y, q = 0, d;
+    do { x = rnd(110, WW - 110); y = rnd(170, WH - 150); d = Math.hypot(x - hero.x, y - hero.y); q++; } while ((d < minD || d > maxD) && q < 60);
+    return { x: x, y: y };
+  }
+  // -- recompensa diaria
+  function dayStr(t) { var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function dailyCheck() {
+    var t = dayStr(Date.now()); if (CAP.dly.d === t) return;
+    var s = CAP.dly.d === dayStr(Date.now() - 864e5) ? CAP.dly.s + 1 : 1; CAP.dly = { d: t, s: s };
+    var k = Math.min(s, 7), ac = 1 + Math.floor(k / 2), am = k >= 3 ? 1 : 0, dg = 20 * k;
+    CAP.mat.acero += ac; CAP.mat.ambar += am; bank = Math.min(400, bank + dg); saveBank(); capSave();
+    dailyMsg = 'Recompensa diaria (día ' + s + '): +' + ac + ' acero' + (am ? ', +1 ámbar' : '') + ', +' + dg + ' doblones.';
+  }
+  // -- logros
+  var ACH = [
+    { id: 'k100', n: 'Cazador', d: 'Derrota 100 enemigos', k: 'kills', v: 100 },
+    { id: 'k1000', n: 'Leyenda del mar', d: 'Derrota 1000 enemigos', k: 'kills', v: 1000 },
+    { id: 'b5', n: 'Rompe jefes', d: 'Derrota 5 jefes', k: 'boss', v: 5 },
+    { id: 'r25', n: 'Imparable', d: 'Racha de 25 sin recibir daño', k: 'racha', v: 25 },
+    { id: 'n10', n: 'Navegante', d: 'Llega al nivel 10 en una partida', k: 'nivel', v: 10 },
+    { id: 'm10', n: 'Misionero', d: 'Cumple 10 misiones', k: 'miss', v: 10 },
+    { id: 'c10', n: 'Buscatesoros', d: 'Abre 10 cofres escondidos', k: 'cofre', v: 10 },
+    { id: 'e10', n: 'Cazaélites', d: 'Derrota 10 enemigos élite', k: 'elite', v: 10 },
+    { id: 'x50', n: 'Alquimista', d: 'Haz 50 combos elementales', k: 'combo', v: 50 },
+    { id: 't5', n: 'Artesano', d: 'Fabrica 5 objetos en el taller', k: 'taller', v: 5 }
+  ];
+  function achAdd(k, n, force) { if (mode === 'practica' && !force) return; CAP.ast[k] = (CAP.ast[k] || 0) + n; achCheck(); }
+  function achMax(k, v) { if (mode === 'practica') return; if (v > (CAP.ast[k] || 0)) { CAP.ast[k] = v; achCheck(); } }
+  function achCheck() {
+    var got = false;
+    ACH.forEach(function (a) {
+      if (!CAP.ach[a.id] && (CAP.ast[a.k] || 0) >= a.v) { CAP.ach[a.id] = 1; CAP.xp += 50; got = true; say('¡Logro: ' + a.n + '! +50 XP'); Sfx.coin(); }
+    });
+    if (got) capSave();
+  }
+  function showLogros() {
+    state = 'menu';
+    var nOk = ACH.filter(function (a) { return CAP.ach[a.id]; }).length;
+    showOverlay('Logros', nOk + ' de ' + ACH.length + ' conseguidos. Cada uno da 50 XP de capitán.');
+    ACH.forEach(function (a) {
+      var ok = CAP.ach[a.id], cur = Math.min(a.v, CAP.ast[a.k] || 0);
+      card((ok ? '✓ ' : '') + a.n, ok ? '#6fe08a' : '#8d99ae', a.d, ok ? 'Conseguido' : cur + ' / ' + a.v, function () {});
+    });
+    backCard(showTitle);
+  }
+  // -- misiones de la partida
+  var MDEF = [
+    { id: 'kills', t: 'Derrota {n} enemigos', n: [20, 35, 55] },
+    { id: 'racha', t: 'Racha de {n} enemigos', n: [8, 12, 18] },
+    { id: 'nivel', t: 'Llega al nivel {n}', n: [4, 6, 9] },
+    { id: 'boss', t: 'Derrota {n} jefe', n: [1, 1, 2] },
+    { id: 'cofre', t: 'Abre {n} cofre escondido', n: [1, 2, 3] },
+    { id: 'combo', t: 'Haz {n} combos elementales', n: [3, 5, 8] },
+    { id: 'elite', t: 'Derrota {n} élite', n: [1, 2, 3] }
+  ];
+  function missInit() {
+    missions = []; if (mode === 'practica') return;
+    var L = capLevel(), tier = L < 5 ? 0 : L < 12 ? 1 : 2, pool = shuffle(MDEF.slice());
+    for (var i = 0; i < 3; i++) { var d = pool[i]; missions.push({ id: d.id, n: d.n[tier], t: d.t.replace('{n}', d.n[tier]), p: 0, done: false, tier: tier }); }
+  }
+  function missProg(id, v, abs) {
+    missions.forEach(function (m) {
+      if (m.done || m.id !== id) return;
+      m.p = abs ? Math.max(m.p, v) : m.p + v;
+      if (m.p >= m.n) missDone(m);
+    });
+  }
+  function missDone(m) {
+    m.done = true; m.p = m.n;
+    var xp = 30 * (m.tier + 1), ac = 1 + m.tier; runXp += xp; runMat.acero += ac; if (m.tier > 0) runMat.ambar += m.tier;
+    ring(hero.x, hero.y, 10, 110, 0.6, '#6fe08a', 6); Sfx.coin(); achAdd('miss', 1);
+    say('¡Misión cumplida! +' + xp + ' XP y +' + ac + ' acero');
+    if (missions.every(function (q) { return q.done; })) {
+      for (var i = 0; i < 3; i++) drops.push({ type: 'chest', x: hero.x + rnd(-30, 30), y: hero.y + rnd(-30, 30) });
+      pops.push({ x: hero.x, y: hero.y - 40, t: 1.4, text: '¡Todas las misiones!' });
+    }
+  }
+  // -- enemigos élite, frenesí, imán y escudo (se llama desde capKill)
+  function nvElite(e) {
+    if (mode === 'practica' || wave < 3 || e.type === 'boss' || e.ship || e.vip) return;
+    if (Math.random() < Math.min(0.14, 0.04 + wave * 0.006)) { e.elite = true; e.hp = e.max = Math.max(e.max * 2.5, hs(6)); e.r *= 1.12; }
+  }
+  function nvKill(e) {
+    missProg('kills', 1); missProg('racha', streak, true); achAdd('kills', 1); achMax('racha', streak);
+    if (e.type === 'boss') { missProg('boss', 1); achAdd('boss', 1); }
+    if (e.elite) {
+      missProg('elite', 1); achAdd('elite', 1); runXp += 10;
+      for (var i = 0; i < 2; i++) drops.push({ type: 'chest', x: e.x + rnd(-18, 18), y: e.y + rnd(-18, 18) });
+      drops.push({ type: 'acero', x: e.x, y: e.y }); if (Math.random() < 0.6) drops.push({ type: 'ambar', x: e.x, y: e.y });
+      pops.push({ x: e.x, y: e.y - 36, t: 1.2, text: '¡Élite derrotado!' }); ring(e.x, e.y, 8, 70, 0.5, '#ffd24a', 5);
+    }
+    if (streak > 0 && streak % 15 === 0 && frenzyT <= 0) { frenzyT = 8; say('¡FRENESÍ! +25% de daño'); ring(hero.x, hero.y, 10, 120, 0.6, '#ff8c28', 7); }
+    if (e.type !== 'boss' && e.type !== 'ship') {
+      var r = Math.random();
+      if (r < 0.012) drops.push({ type: 'iman', x: e.x, y: e.y });
+      else if (r < 0.024) drops.push({ type: 'escudoP', x: e.x, y: e.y });
+    }
+  }
+  // -- cofres escondidos (y a veces un mímico)
+  function hidPlace() {
+    hid = [];
+    var cnt = (Math.random() < 0.65 ? 1 : 0) + (wave >= 6 && Math.random() < 0.3 ? 1 : 0);
+    for (var i = 0; i < cnt; i++) { var p = nvPlace(260, 900); hid.push({ x: p.x, y: p.y, mimic: wave >= 3 && Math.random() < 0.15, ph: rnd(0, 6) }); }
+  }
+  function hidUpd() {
+    hid = hid.filter(function (h) {
+      if (Math.hypot(hero.x - h.x, hero.y - h.y) > 28) return true;
+      if (h.mimic) {
+        say('¡Era un mímico!'); shake = Math.max(shake, 8); burst(h.x, h.y, '#ff7a5c', 16); if (Sfx.warn) Sfx.warn();
+        for (var i = 0; i < 3; i++) { var g = mk('grunt', h.x + rnd(-44, 44), h.y + rnd(-44, 44)); en.push(g); }
+      } else {
+        say('¡Cofre escondido!'); Sfx.coin(); ring(h.x, h.y, 8, 90, 0.5, '#ffd24a', 6); burst(h.x, h.y, '#ffd24a', 24);
+        for (var b = 0; b < 5; b++) drops.push({ type: 'berry', x: h.x + rnd(-26, 26), y: h.y + rnd(-26, 26) });
+        for (var c = 0; c < 2; c++) drops.push({ type: 'chest', x: h.x + rnd(-22, 22), y: h.y + rnd(-22, 22) });
+        if (Math.random() < 0.6) drops.push({ type: 'acero', x: h.x, y: h.y }); if (Math.random() < 0.3) drops.push({ type: 'ambar', x: h.x, y: h.y });
+        if (Math.random() < 0.25) drops.push({ type: 'heart', x: h.x, y: h.y });
+        var rr = Math.random(); if (rr < 0.15) drops.push({ type: 'iman', x: h.x, y: h.y }); else if (rr < 0.3) drops.push({ type: 'escudoP', x: h.x, y: h.y });
+        missProg('cofre', 1); achAdd('cofre', 1);
+      }
+      return false;
+    });
+  }
+  // -- eventos nuevos: lluvia de doblones, mercader errante, altar antiguo
+  function startNev() {
+    var pk = Math.random(), p;
+    if (pk < 0.34) { nev = { k: 'lluvia', t: 13, sp: 0 }; say('¡Lluvia de doblones! Recógelos'); }
+    else if (pk < 0.67) { p = nvPlace(200, 460); nev = { k: 'mercader', x: p.x, y: p.y, t: 45, prog: 0, cost: 50 + wave * 3, warn: 0 }; say('Mercader errante: ' + nev.cost + ' doblones por materiales'); }
+    else { p = nvPlace(220, 480); nev = { k: 'altar', x: p.x, y: p.y, t: 50, prog: 0 }; say('Altar antiguo: quédate en el círculo'); }
+  }
+  function bless() {
+    var k = Math.floor(Math.random() * 4), tx;
+    if (k === 0) { blessDm *= 1.15; tx = 'Bendición de fuerza: +15% de daño'; }
+    else if (k === 1) { maxhp += 20; hero.hp = Math.min(maxhp, hero.hp + 40); tx = 'Bendición de vigor: +20 de vida máxima'; }
+    else if (k === 2) { blessSpd *= 1.08; tx = 'Bendición del viento: +8% de velocidad'; }
+    else { blessGold *= 1.25; tx = 'Bendición del botín: +25% de doblones'; }
+    ring(hero.x, hero.y, 10, 130, 0.7, '#c8a2ff', 7); burst(hero.x, hero.y, '#c8a2ff', 26); Sfx.coin(); say(tx); hud();
+  }
+  function updateNV(dt) {
+    if (state !== 'play') return;
+    if (frenzyT > 0) { frenzyT -= dt; if (frenzyT <= 0) say('Terminó el frenesí'); }
+    hidUpd();
+    if (!nev) return;
+    var n = nev;
+    if (n.k === 'lluvia') {
+      n.t -= dt; n.sp -= dt;
+      if (n.sp <= 0 && n.t > 0) { n.sp = 0.28; drops.push({ type: 'berry', x: nvCl(hero.x + rnd(-230, 230), 50, WW - 50), y: nvCl(hero.y + rnd(-150, 150), 90, WH - 60), life: 6 }); }
+      if (n.t <= 0) { nev = null; say('Terminó la lluvia'); }
+      return;
+    }
+    n.t -= dt; if (n.t <= 0) { nev = null; say(n.k === 'mercader' ? 'El mercader se fue' : 'El altar se apagó'); return; }
+    var inn = Math.hypot(hero.x - n.x, hero.y - n.y) < 64;
+    if (n.k === 'mercader') {
+      if (n.warn > 0) n.warn -= dt;
+      if (inn) {
+        if (gold >= n.cost) {
+          n.prog += dt;
+          if (n.prog >= 2.5) {
+            gold -= n.cost; runMat.acero += 2; runMat.ambar += 1; hero.hp = Math.min(maxhp, hero.hp + 20);
+            ring(n.x, n.y, 10, 100, 0.5, '#ffd24a', 6); burst(n.x, n.y, '#ffd24a', 20); Sfx.coin(); say('¡Trato hecho! +2 acero, +1 ámbar y +20 de vida'); hud(); nev = null;
+          }
+        } else { n.prog = 0; if (n.warn <= 0) { n.warn = 2.5; pops.push({ x: n.x, y: n.y - 40, t: 1, text: 'Faltan doblones' }); } }
+      } else n.prog = Math.max(0, n.prog - dt);
+    } else if (n.k === 'altar') {
+      if (inn) n.prog += dt; else n.prog = Math.max(0, n.prog - dt * 0.5);
+      if (n.prog >= 5) { nev = null; bless(); }
+    }
+  }
+  function nvStar(x, y, r) {
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.28, y - r * 0.28); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.28, y + r * 0.28);
+    ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.28, y + r * 0.28); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.28, y - r * 0.28); ctx.closePath(); ctx.fill();
+  }
+  function drawNV() {
+    var t = performance.now() / 1000;
+    ctx.save();
+    hid.forEach(function (h) {
+      var d = Math.hypot(hero.x - h.x, hero.y - h.y);
+      if (d < 150) {
+        ctx.globalAlpha = 0.9; ctx.fillStyle = '#7a4a22'; ctx.fillRect(h.x - 11, h.y - 7, 22, 15); ctx.fillStyle = '#9a6030'; ctx.fillRect(h.x - 11, h.y - 11, 22, 6);
+        ctx.fillStyle = '#ffd24a'; ctx.fillRect(h.x - 2, h.y - 4, 4, 5);
+      } else if (d < 520) {
+        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 4 + h.ph); ctx.fillStyle = '#ffe58a'; nvStar(h.x, h.y, 6 + 2 * Math.sin(t * 4 + h.ph));
+      }
+    });
+    ctx.globalAlpha = 1;
+    if (frenzyT > 0) { ctx.strokeStyle = 'rgba(255,140,40,' + (0.5 + 0.3 * Math.sin(t * 12)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hero.x, hero.y, 21, 0, 7); ctx.stroke(); }
+    if (nev && (nev.k === 'mercader' || nev.k === 'altar')) {
+      var n = nev, col = n.k === 'mercader' ? '#ffd24a' : '#c8a2ff', goal = n.k === 'mercader' ? 2.5 : 5;
+      ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.arc(n.x, n.y, 64, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(n.x, n.y, 64, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(1, n.prog / goal)); ctx.stroke();
+      if (n.k === 'mercader') {
+        ctx.fillStyle = '#7a4a22'; ctx.fillRect(n.x - 15, n.y - 4, 30, 14);
+        for (var i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? '#f4ead2' : '#d9433a'; ctx.fillRect(n.x - 17 + i * 7, n.y - 14, 7, 10); }
+        ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(n.x, n.y + 3, 3.5, 0, 7); ctx.fill();
+        ctx.font = '800 10px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd24a'; ctx.fillText(n.cost + ' doblones', n.x, n.y + 24);
+      } else {
+        ctx.fillStyle = '#8d96a3'; ctx.fillRect(n.x - 12, n.y - 2, 24, 14); ctx.fillStyle = '#aab3bf'; ctx.fillRect(n.x - 16, n.y - 6, 32, 6);
+        ctx.fillStyle = 'rgba(200,162,255,' + (0.6 + 0.3 * Math.sin(t * 5)) + ')'; ctx.beginPath(); ctx.arc(n.x, n.y - 16, 7 + Math.sin(t * 5), 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function hudNV() {
+    var open = missions.filter(function (m) { return !m.done; }), i, w = 0, lines;
+    ctx.save(); ctx.textBaseline = 'middle';
+    if (open.length) {
+      ctx.font = '800 9px Nunito, sans-serif'; ctx.textAlign = 'left';
+      lines = open.map(function (m) { return '◆ ' + m.t + '  ' + m.p + '/' + m.n; });
+      lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
+      ctx.fillStyle = 'rgba(8,28,42,.55)'; ctx.fillRect(4, 45, w + 12, lines.length * 10 + 4);
+      ctx.fillStyle = '#e8f4ff'; for (i = 0; i < lines.length; i++) ctx.fillText(lines[i], 9, 51 + i * 10);
+    }
+    ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center';
+    if (nev) {
+      var tx = nev.k === 'lluvia' ? 'LLUVIA DE DOBLONES ' + Math.ceil(Math.max(0, nev.t)) + 's' : nev.k === 'mercader' ? 'MERCADER · ' + nev.cost + ' doblones' : 'ALTAR ANTIGUO ' + Math.round(nev.prog / 5 * 100) + '%';
+      ctx.fillStyle = 'rgba(8,28,42,.7)'; ctx.fillRect(W / 2 - 90, 82, 180, 16); ctx.fillStyle = '#ffd24a'; ctx.fillText(tx, W / 2, 90);
+    }
+    if (frenzyT > 0) { ctx.fillStyle = '#ff9a3c'; ctx.fillText('¡FRENESÍ! ' + Math.ceil(frenzyT) + 's', W / 2, 108); }
+    ctx.restore();
+  }
+  // -- taller: pociones y elixires con los materiales
+  function nvPotion() {
+    if (mode === 'practica' || CAP.pot <= 0) return;
+    CAP.pot--; capSave(); hero.hp = Math.min(maxhp, Math.max(hero.hp, 0) + maxhp * 0.5); hero.inv = 2;
+    ring(hero.x, hero.y, 10, 100, 0.6, '#ff7a9a', 7); burst(hero.x, hero.y, '#ff7a9a', 20); Sfx.coin();
+    say('¡Poción usada! Te quedan ' + CAP.pot); hud();
+  }
+  function showTaller(msg) {
+    state = 'menu';
+    showOverlay('Taller', (msg ? msg + ' ' : '') + 'Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + '.');
+    [{ n: 'Poción de vida', c: '#ff7a9a', d: 'Te cura la mitad de la vida cuando estás por caer. Se usa sola.', cost: { acero: 2, ambar: 1 }, max: 3, key: 'pot' },
+     { n: 'Elixir de fuerza', c: '#ffb347', d: 'La próxima partida haces +15% de daño.', cost: { acero: 3, ambar: 2 }, max: 3, key: 'elx' }].forEach(function (it) {
+      var have = CAP[it.key] || 0, ok = CAP.mat.acero >= it.cost.acero && CAP.mat.ambar >= it.cost.ambar && have < it.max;
+      var b = card(it.n, it.c, it.d, 'Tienes ' + have + ' de ' + it.max + ' · Cuesta ' + it.cost.acero + ' acero + ' + it.cost.ambar + ' ámbar', function () {
+        if (!ok) return;
+        CAP.mat.acero -= it.cost.acero; CAP.mat.ambar -= it.cost.ambar; CAP[it.key] = have + 1; capSave(); achAdd('taller', 1, true); Sfx.coin(); showTaller('Fabricaste: ' + it.n + '.');
+      });
+      if (!ok) b.disabled = true;
+    });
+    backCard(showTitle);
+  }
+  function nvStart() {
+    if (mode !== 'practica' && CAP.elx > 0) { CAP.elx--; blessDm *= 1.15; capSave(); pops.push({ x: hero.x, y: hero.y - 40, t: 1.6, text: 'Elixir de fuerza: +15% daño' }); }
+  }
+  function nvWave() { missProg('nivel', wave, true); achMax('nivel', wave); hidPlace(); capSave(); }
+  function nvReset() { nev = null; hid = []; frenzyT = 0; blessDm = 1; blessGold = 1; blessSpd = 1; missInit(); }
+
   function reset() {
     hpa.t = 0;
     mud = []; maxhp = 100 + capPerk(); streak = 0; hero = { x: SX, y: SY, hp: maxhp, inv: 0, bal: 0, boost: 0, fx: 0, fy: -1, air: 0 }; pwReset();
@@ -1331,7 +1581,7 @@ body.playing .pwb { display: flex; }
     en = []; eb = []; drops = []; fx = []; parts = []; cracks = []; wells = []; rings = []; markers = []; shells = []; zones = []; allies = []; allyB = []; domain = null; cerb = null; mirr = null; hakiT = 0;
     storm = 0; quake = 0; dark = 0; shake = 0; flash = 0; wave = 0; queue = []; spawnT = 0; restT = null; score = 0;
     keys = {}; rbs = []; delayed = []; guns = []; tsu = []; avs = []; suns = []; nd = []; alS = []; nbs = []; almaCd = [0, 0]; choqueT = 15; pops = []; evt = null; hitStop = 0; stats = { kills: 0, dmg: 0, ab: {} }; biome = 0; lava = []; gmarks = []; bHm = []; bTrl = []; bTor = []; atkT = 0; orbT = 8; toast = null; hakiLv = 0; conq = false; scn = null; rogueQ = false; mutFruit = null; shieldHits = 0; medUsed = false; slowT = 0; reyT = 12; sumList = []; mastery = { obs: false, arm: false, rey: false };
-    joy.on = false; joy.dx = 0; joy.dy = 0;
+    joy.on = false; joy.dx = 0; joy.dy = 0; nvReset();
     hud();
   }
   reset();
@@ -1408,11 +1658,12 @@ body.playing .pwb { display: flex; }
     spawnT = 1;
     if (wave >= 15 && !conq) { conq = true; cd[4] = 0; say('¡Despertó el Aura Soberana!'); }
     else say(mode === 'jefes' ? 'Nivel ' + wave + ': ¡llega un jefe!' : boss ? (ships ? 'Nivel ' + wave + ': ¡flagship y capitán!' : 'Nivel ' + wave + ': ¡llega un jefe!') : 'Nivel ' + wave);
-    evt = null;
+    evt = null; nev = null; hid = [];
     if (!boss && Math.random() < 0.4) {
       startEvt();
     } else if ((wave - 1) % 3 === 0 && (ib < 0 || wave === 1)) say('Bioma: ' + BIO[biome].name + '. ' + BIO[biome].tip);
     if (wave > 1 && (wave - 1) % 5 === 0) startScene();
+    nvWave();
     hud();
   }
 
@@ -1430,7 +1681,7 @@ body.playing .pwb { display: flex; }
   }
   function spawnFromEdge(tp) {
     var p = spawnPt();
-    en.push(mk(tp, p.x, p.y));
+    en.push(mk(tp, p.x, p.y)); nvElite(en[en.length - 1]);
     if (evt && evt.k === 'escolta' && Math.random() < 0.6) en[en.length - 1].escolta = true;
   }
 
@@ -1469,7 +1720,7 @@ body.playing .pwb { display: flex; }
       e.wet = 0; e.burn = 0; m = 1.25; txt = '¡Vapor!'; steamPuff(e.x, e.y);
       en.forEach(function (o) { if (!o.dead && !o.ship && o.type !== 'boss' && Math.hypot(o.x - e.x, o.y - e.y) < 75) o.slow = Math.max(o.slow, 2); });
     }
-    if (txt) { e.cmbT = 0.6; pops.push({ x: e.x, y: e.y - 30, t: 1, text: txt }); stats.cmb = (stats.cmb || 0) + 1; }
+    if (txt) { e.cmbT = 0.6; pops.push({ x: e.x, y: e.y - 30, t: 1, text: txt }); stats.cmb = (stats.cmb || 0) + 1; missProg('combo', 1); achAdd('combo', 1); }
     return m;
   }
   function impact(e, amt, kdx, kdy) {
@@ -1498,6 +1749,7 @@ body.playing .pwb { display: flex; }
   }
   function drawEnemyExtra(e) {
     var t = performance.now() / 1000, i;
+    if (e.elite) { ctx.save(); ctx.strokeStyle = 'rgba(255,210,74,.95)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, e.r + 5 + Math.sin(t * 5) * 1.5, 0, 7); ctx.stroke(); ctx.fillStyle = '#ffd24a'; ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', 0, -e.r - 11); ctx.restore(); }
     if (e.wet > 0) {
       ctx.fillStyle = 'rgba(80,170,255,.28)'; ctx.beginPath(); ctx.arc(0, 0, e.r + 3, 0, 7); ctx.fill();
       ctx.fillStyle = 'rgba(190,230,255,.9)'; for (i = 0; i < 3; i++) { var a = t * 2.4 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * (e.r + 2), Math.sin(a) * (e.r + 2) - 2, 2, 0, 7); ctx.fill(); }
@@ -1533,7 +1785,7 @@ body.playing .pwb { display: flex; }
       if ((-kdx / hdl) * e.dirx + (-kdy / hdl) * e.diry > 0.5) { e.flash = 0.05; burst(e.x + e.dirx * 14, e.y + e.diry * 14, '#cfd8e3', 3); return; }
     }
     if (e.type === 'boss' && e.bid === 1 && isBasic && e.obs > 0 && performance.now() / 1000 - lastAbT > 1.5) { e.obs--; pops.push({ x: e.x, y: e.y - 40, t: 0.9, text: '¡Esquivado!' }); return; }
-    var amt = dmg * (isBasic ? 1 : 2 * (1 + 0.25 * fruitLv)) * (form ? 1.6 : 1) * (isBasic && mastery.arm ? 1.5 : 1) * pwDm(e);
+    var amt = dmg * (isBasic ? 1 : 2 * (1 + 0.25 * fruitLv)) * (form ? 1.6 : 1) * (isBasic && mastery.arm ? 1.5 : 1) * pwDm(e) * blessDm * (frenzyT > 0 ? 1.25 : 1);
     amt *= comboHit(e);
     e.hp -= amt; stats.dmg += amt; e.flash = 0.12; if (isBasic) pwOnBasic(e);
     impact(e, amt, kdx, kdy);
@@ -1559,6 +1811,7 @@ body.playing .pwb { display: flex; }
     if (hakiLv > 0 && Math.random() < 0.15 + (hakiLv - 1) * 0.005) { hero.inv = 0.5; burst(hero.x, hero.y, '#9aa6b5', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Esquivado!' }); return; }
     if ((swIs('grifo') && Math.random() < 0.12) || (stIs('ballet') && Math.random() < 0.1)) { hero.inv = 0.5; burst(hero.x, hero.y, '#d9a8ff', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Esquivado!' }); return; }
     hero.hp -= d * 8 * (form ? 0.5 : 1) * pwTaken(); hero.inv = 1; streak = 0; shake = Math.max(shake, 6); burst(hero.x, hero.y, '#ff7a5c', 10); hud();
+    if (hero.hp < maxhp * 0.3) nvPotion();
     if (hero.hp <= 0) gameOver();
   }
 
@@ -1676,7 +1929,7 @@ body.playing .pwb { display: flex; }
     });
   }
   function updateAlma(dt) {
-    updateEvt(dt); updateExtra(dt);
+    updateEvt(dt); updateNV(dt); updateExtra(dt);
     almaCd[0] = Math.max(0, almaCd[0] - dt); almaCd[1] = Math.max(0, almaCd[1] - dt);
     alS = alS.filter(function (s) {
       s.t -= dt; s.cool = Math.max(0, s.cool - dt);
@@ -2024,6 +2277,7 @@ body.playing .pwb { display: flex; }
     return 'COFRE ' + Math.round(evt.prog / 8 * 100) + '%';
   }
   function startEvt() {
+    if (mode !== 'practica' && Math.random() < 0.4) { startNev(); return; }
     var pk = Math.random();
     evt = pk < 0.16 ? { k: 'recarga', t: 25 } : pk < 0.32 ? { k: 'meteor', t: 20, sp: 0.5, m: [] } : pk < 0.44 ? { k: 'chest', prog: 0 } : pk < 0.56 ? { k: 'bombardeo', t: 60, sp: 0.5, m: [] } : pk < 0.68 ? { k: 'escolta', t: 0 } : pk < 0.8 ? { k: 'caza', t: 0 } : { k: 'niebla', t: 25, sp: 1 };
     if (evt.k === 'bombardeo') { spawnFromEdge('tank'); spawnFromEdge('tank'); }
@@ -3069,10 +3323,12 @@ body.playing .pwb { display: flex; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
     state = 'menu'; document.body.classList.remove('playing'); applyView();
-    capCommit();
-    showOverlay('Isla de las Tres Frutas', 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
+    capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = '';
+    showOverlay('Isla de las Tres Frutas', (dm ? dm + ' ' : '') + 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
     card('Inventario', '#c98a4b', 'Espadas poderosas y estilos de pelea. Tienes ' + pwOwnN() + ' de 19.', pwEqLine(), function () { showInv(false); }, INV_ICON);
+    card('Taller', '#ffb347', 'Fabrica pociones y elixires con acero y ámbar.', 'Pociones ' + CAP.pot + ' · Elixires ' + CAP.elx, function () { showTaller(''); });
+    card('Logros', '#6fe08a', 'Retos que dan XP de capitán.', ACH.filter(function (a) { return CAP.ach[a.id]; }).length + ' de ' + ACH.length + ' conseguidos', function () { showLogros(); });
     card('Con amigos', '#6fb7ff', 'Juega con otras personas en línea.', 'Muy pronto', function () { showFriends(); });
   }
   function showFriends() {
@@ -3374,7 +3630,7 @@ body.playing .pwb { display: flex; }
     Music.start(); document.body.classList.add('playing'); applyView(); setIsland(curIsle); reset(); if (mode === 'practica') gold = 0; else { gold = bank; bank = 0; saveBank(); } setFruit(id); state = 'play'; $('overlay').hidden = true; last = performance.now();
     cdMax[3] = 22; cd[3] = 4; cdMax[4] = 25; cd[4] = 0; cdMax[5] = 45; cd[5] = 25;
     if (mode === 'practica') { fruitWaves = 10; conq = true; cd[5] = 0; }
-    startWave();
+    startWave(); nvStart();
   }
   function gameOver() {
     if (mode === 'practica') { hero.hp = maxhp; hero.inv = 1.5; hud(); return; }
@@ -3452,7 +3708,7 @@ body.playing .pwb { display: flex; }
     }
   }
   function openReward() {
-    state = 'reward'; evt = null; rogueQ = wave % 3 === 0;
+    state = 'reward'; evt = null; nev = null; rogueQ = wave % 3 === 0;
     showOverlay('Nivel ' + wave + ' superado', 'Elige una recompensa para el nivel ' + (wave + 1) + '.');
     var pool = [];
     Object.keys(ALLY).forEach(function (k) { if (allies.length < 3 && !allies.some(function (a) { return a.type === k; })) pool.push({ k: 'ally', id: k }); });
@@ -3567,7 +3823,7 @@ body.playing .pwb { display: flex; }
     if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
     if (keys.arrowup || keys.w) my -= 1; if (keys.arrowdown || keys.s) my += 1;
     if (joy.on && Math.hypot(joy.dx, joy.dy) > 0.12) { mx += joy.dx; my += joy.dy; }
-    var sp = (150 + (hero.boost > 0 ? 60 : 0)) * (hero.bal > 0 ? 0.85 : 1) * (form ? (form.id === 'resorte' ? 2 : 1.3) : 1) * (fruitId === 'rayo' ? 1.2 : 1) * sceneSpeedMul() * mudMul() * (hero.dbf > 0 ? 0.6 : 1) * pwSpeed(), ml = Math.hypot(mx, my);
+    var sp = (150 + (hero.boost > 0 ? 60 : 0)) * (hero.bal > 0 ? 0.85 : 1) * (form ? (form.id === 'resorte' ? 2 : 1.3) : 1) * (fruitId === 'rayo' ? 1.2 : 1) * sceneSpeedMul() * mudMul() * (hero.dbf > 0 ? 0.6 : 1) * pwSpeed() * blessSpd * (frenzyT > 0 ? 1.15 : 1), ml = Math.hypot(mx, my);
     var tvx = 0, tvy = 0;
     if (ml > 0.05) { var mag0 = Math.min(1, ml); tvx = mx / ml * sp * mag0; tvy = my / ml * sp * mag0; hero.fx = mx / ml; hero.fy = my / ml; }
     var hr = biome === 1 ? 3 : 14;
@@ -3810,11 +4066,13 @@ body.playing .pwb { display: flex; }
       if (dr.pull || d < 34) { dr.x += dx / d * (dr.pull ? 650 : 200) * dt; dr.y += dy / d * (dr.pull ? 650 : 200) * dt; }
       if (d < 14) {
         dr.dead = true;
-        if (dr.type === 'berry') { Sfx.coin(); score += 5; gold += 3; burst(dr.x, dr.y, '#ffd24a', 5); }
-        else if (dr.type === 'chest') { Sfx.coin(); score += 25; gold += 25; burst(dr.x, dr.y, '#ffd24a', 14); }
+        if (dr.type === 'berry') { Sfx.coin(); score += 5; gold += Math.round(3 * blessGold); burst(dr.x, dr.y, '#ffd24a', 5); }
+        else if (dr.type === 'chest') { Sfx.coin(); score += 25; gold += Math.round(25 * blessGold); burst(dr.x, dr.y, '#ffd24a', 14); }
         else if (dr.type === 'heart') { hero.hp = Math.min(maxhp, hero.hp + 15); burst(dr.x, dr.y, '#ff7a9a', 8); }
         else if (dr.type === 'soul') { hero.hp = Math.min(maxhp, hero.hp + 5); burst(dr.x, dr.y, '#ff8fd8', 6); }
         else if (dr.type === 'acero' || dr.type === 'ambar') { if (mode !== 'practica') runMat[dr.type]++; Sfx.coin(); burst(dr.x, dr.y, dr.type === 'acero' ? '#c9d6e6' : '#ffb347', 6); pops.push({ x: dr.x, y: dr.y - 12, t: 0.6, text: dr.type === 'acero' ? '+1 Acero' : '+1 Ámbar' }); }
+        else if (dr.type === 'iman') { drops.forEach(function (o) { o.pull = true; }); ring(dr.x, dr.y, 8, 120, 0.5, '#ff6a5c', 6); say('¡Imán! Todo el botín viene a ti'); }
+        else if (dr.type === 'escudoP') { shieldHits += 2; ring(dr.x, dr.y, 8, 90, 0.5, '#6a8cff', 6); pops.push({ x: dr.x, y: dr.y - 14, t: 1, text: '¡Escudo +2!' }); }
         else { for (var q = 0; q < 3; q++) cd[q] = Math.max(0, cd[q] - 3); hero.boost = 3; burst(dr.x, dr.y, '#c8f2ff', 12); say('¡Rayo atrapado!'); }
         hud();
       }
@@ -6287,7 +6545,7 @@ body.playing .pwb { display: flex; }
       ctx.beginPath(); ctx.moveTo(n.x - Math.cos(n.a) * 12, n.y - Math.sin(n.a) * 12); ctx.lineTo(n.x + Math.cos(n.a) * 12, n.y + Math.sin(n.a) * 12); ctx.stroke(); ctx.restore();
     });
     drawDomain();
-    drawEvt(); drawGmarks(); drawBossFx();
+    drawEvt(); drawNV(); drawGmarks(); drawBossFx();
     pops.forEach(function (p) { ctx.save(); ctx.globalAlpha = Math.min(1, p.t * 2); ctx.fillStyle = '#e8f4ff'; ctx.font = '800 13px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.text, p.x, p.y); ctx.restore(); });
     alS.forEach(function (s) { ctx.save(); ctx.fillStyle = '#ffb347'; ctx.shadowColor = '#ff7a3d'; ctx.shadowBlur = 26; ctx.beginPath(); ctx.arc(s.x, s.y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(s.x, s.y, 4, 0, 7); ctx.fill(); ctx.restore(); });
     nbs.forEach(function (n) {
@@ -6318,6 +6576,8 @@ body.playing .pwb { display: flex; }
       if (dr.life !== undefined && dr.life < 3 && Math.floor(dr.life * 8) % 2 === 0) return;
       if (dr.type === 'berry') { ctx.fillStyle = '#ffcf3d'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 1.5; ctx.stroke(); }
       else if (dr.type === 'chest') { ctx.fillStyle = '#7a4a22'; ctx.fillRect(dr.x - 9, dr.y - 6, 18, 13); ctx.fillStyle = '#9a6030'; ctx.fillRect(dr.x - 9, dr.y - 9, 18, 5); ctx.fillStyle = '#ffcf3d'; ctx.fillRect(dr.x - 2, dr.y - 5, 4, 6); }
+      else if (dr.type === 'iman') { ctx.lineWidth = 4; ctx.strokeStyle = '#e8453c'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 7, 0, Math.PI); ctx.moveTo(dr.x - 7, dr.y); ctx.lineTo(dr.x - 7, dr.y - 7); ctx.moveTo(dr.x + 7, dr.y); ctx.lineTo(dr.x + 7, dr.y - 7); ctx.stroke(); ctx.fillStyle = '#f4f4f4'; ctx.fillRect(dr.x - 9, dr.y - 10, 4, 3); ctx.fillRect(dr.x + 5, dr.y - 10, 4, 3); }
+      else if (dr.type === 'escudoP') { ctx.fillStyle = '#6a8cff'; ctx.strokeStyle = '#e8f0ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(dr.x - 8, dr.y - 8); ctx.lineTo(dr.x + 8, dr.y - 8); ctx.lineTo(dr.x + 8, dr.y + 1); ctx.quadraticCurveTo(dr.x + 8, dr.y + 9, dr.x, dr.y + 12); ctx.quadraticCurveTo(dr.x - 8, dr.y + 9, dr.x - 8, dr.y + 1); ctx.closePath(); ctx.fill(); ctx.stroke(); }
       else if (dr.type === 'heart') { ctx.fillStyle = '#ff5a7a'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', dr.x, dr.y); }
       else if (dr.type === 'acero') { ctx.fillStyle = '#9aa6b5'; ctx.beginPath(); ctx.moveTo(dr.x - 9, dr.y - 4); ctx.lineTo(dr.x - 5, dr.y - 8); ctx.lineTo(dr.x + 9, dr.y - 8); ctx.lineTo(dr.x + 5, dr.y + 2); ctx.lineTo(dr.x - 9, dr.y + 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e8eef5'; ctx.lineWidth = 1.2; ctx.stroke(); }
       else if (dr.type === 'ambar') { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(dr.x, dr.y - 8); ctx.lineTo(dr.x + 6, dr.y); ctx.lineTo(dr.x, dr.y + 8); ctx.lineTo(dr.x - 6, dr.y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff1c8'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -6606,7 +6866,7 @@ body.playing .pwb { display: flex; }
     ctx.restore();
     if (state === 'play') { drawJoy(); drawArrows(); }
     if (form && !cine) formHud();
-    if (!cine && state === 'play') { bossHud(); evtHud(); sceneHud(); drawMinimap(); }
+    if (!cine && state === 'play') { bossHud(); evtHud(); hudNV(); sceneHud(); drawMinimap(); }
     if (cine) drawCine();
     if (toast) {
       ctx.globalAlpha = Math.min(1, toast.t * 2);
