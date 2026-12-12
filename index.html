@@ -152,7 +152,7 @@ body.playing .pwb { display: flex; }
 </head>
 <body>
   <div class="hud">
-    <h1>Isla de las Tres Frutas</h1>
+    <h1>El Tesoro Oculto</h1>
     <div class="stats">
       <span class="lives" id="lives" aria-label="Salud">♥ 100/100</span>
       <span><small>Nivel</small><b id="wave">0</b></span>
@@ -3651,7 +3651,7 @@ body.playing .pwb { display: flex; }
   function showTitle() {
     state = 'menu'; document.body.classList.remove('playing'); applyView();
     capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = '';
-    showOverlay('Isla de las Tres Frutas', (dm ? dm + ' ' : '') + 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
+    showOverlay('El Tesoro Oculto', (dm ? dm + ' ' : '') + 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
     card('Inventario', '#c98a4b', 'Espadas poderosas y estilos de pelea. Tienes ' + pwOwnN() + ' de 19.', pwEqLine(), function () { showInv(false); }, INV_ICON);
     card('Capitán', '#c8a2ff', 'Talentos, campaña, taller y logros.', 'Nivel ' + capLevel() + (talPts() ? ' · ' + talPts() + ' puntos de talento libres' : ''), function () { showCapitan(); });
