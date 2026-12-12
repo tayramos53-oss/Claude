@@ -615,14 +615,10 @@ body.playing .pwb { display: flex; }
   }
   // --- botín: los jefes y el Cofre del Rey sueltan espadas y estilos nuevos
   function pwLocked() { return PW_SW.concat(PW_ST).filter(function (id) { return !INV.own[id]; }); }
-  function pwRoll(noSup) {
-    var pool = pwLocked().filter(function (id) { return !(noSup && PWR[id].gr === 'sup'); });
-    if (!pool.length) return null;
-    var wt = { sup: 1, gran: 3, mis: 2, est: 3 }, tot = 0;
-    pool.forEach(function (id) { tot += wt[PWR[id].gr]; });
-    var q = Math.random() * tot;
-    for (var i = 0; i < pool.length; i++) { q -= wt[PWR[pool[i]].gr]; if (q <= 0) return pool[i]; }
-    return pool[0];
+  function pwLockedSt() { return PW_ST.filter(function (id) { return !INV.own[id]; }); }     // las espadas ya no caen: se fabrican en la Forja
+  function pwRoll() {
+    var pool = pwLockedSt();
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
   }
   function pwGrant(id) {
     if (!id || INV.own[id]) return null;
@@ -636,7 +632,7 @@ body.playing .pwb { display: flex; }
     var first = !Object.keys(INV.own).length, ch = mode === 'jefes' ? 0.4 : mode === 'super' ? 0.3 : 0.6;
     if (!first && Math.random() > ch) return;
     var id = pwRoll(first), P = pwGrant(id);
-    if (P) { say('¡Tesoro del jefe! Conseguiste: ' + P.name + '. Míralo en el Inventario.'); try { Sfx.coin(); } catch (e) {} }
+    if (P) { say('¡Tesoro del jefe! Aprendiste el estilo: ' + P.name + '. Míralo en el Inventario.'); try { Sfx.coin(); } catch (e) {} }
   }
   function pwReset() {
     pwCd = [0, 0]; pwMax = [1, 1]; pwCur = '';
@@ -1247,6 +1243,7 @@ body.playing .pwb { display: flex; }
     function cnt(ids) { var n = 0; ids.forEach(function (id) { if (own(id)) n++; }); return n + '/' + ids.length; }
     sec('Espadas ' + cnt(PW_SW)); grid(PW_SW);
     sec('Estilos de pelea ' + cnt(PW_ST)); grid(PW_ST);
+    if (!fromPause) card('Forja', '#ffb347', 'Fabrica las espadas que te faltan.', 'Tienes ' + FORJA_ORDER.filter(forjaOwned).length + ' de ' + FORJA_ORDER.length + ' fabricadas o ganadas', function () { showForja(); }, FORJA_ICON);
     backCard(fromPause ? pauseMenu : showTitle);
   }
   function showPwDetail(id, fromPause) {
@@ -1257,13 +1254,13 @@ body.playing .pwb { display: flex; }
     var i1 = card(P.kind ? 'Estilo de pelea' : 'Espada', col, P.desc, 'Poder: ' + (P.id === 'seis' ? 'Técnica Veloz (7 técnicas)' : P.act) + ' · recarga ' + P.cd + ' s', function () {}, pwIconSvg(id, 'fi'));
     var i2 = card('Pasiva', col, P.pas, '', function () {});
     i1.style.pointerEvents = 'none'; i2.style.pointerEvents = 'none';
-    if (has && P.kind === 0) {
-      var cst = swUpgCost(id);
-      var up = card('Nivel ' + swLevel(id) + ' de 3', col, cst ? 'Mejorar a nivel ' + (swLevel(id) + 1) + ': +10 % de daño por nivel.' : 'Nivel máximo.', cst ? 'Cuesta ' + cst.acero + ' acero y ' + cst.ambar + ' ámbar. Tienes ' + CAP.mat.acero + ' y ' + CAP.mat.ambar + '.' : '', function () { if (swUpgrade(id)) { say('¡Espada mejorada!'); showPwDetail(id, fromPause); } else say('Te faltan materiales'); });
-      if (!cst) up.disabled = true;
-    }
+    if (has && P.kind === 0) swUpgCard(id, col, function () { showPwDetail(id, fromPause); });
     if (has) card(on ? 'Quitar' : 'Equipar', '#6fe08a', on ? 'Dejas libre este espacio.' : (P.kind ? 'Reemplaza el estilo que llevas.' : 'Reemplaza la espada que llevas.'), '', function () { pwEquip(id); showInv(fromPause); });
-    else { var lk = card('Bloqueada', '#8d99ae', 'Consíguela como tesoro de los jefes (Aventura, Supervivencia o Jefes) o en el Cofre del Rey de la tienda del barco.', '', function () {}); lk.style.pointerEvents = 'none'; }
+    else if (P.kind === 0 && SWR[id]) {
+      var lk = card('Se fabrica en la Forja', '#ffb347', 'Las espadas ya no caen de los jefes: se fabrican con materiales.', '', function () {}); lk.style.pointerEvents = 'none';
+      if (!fromPause) card('Ir a la Forja', '#ffb347', 'Mira la receta de ' + P.name + '.', '', function () { showForjaDetalle(id); }, FORJA_ICON);
+    }
+    else { var lk = card('Bloqueada', '#8d99ae', 'Consíguelo como tesoro de los jefes (Aventura, Supervivencia o Jefes) o en el Cofre del Rey de la tienda del barco.', '', function () {}); lk.style.pointerEvents = 'none'; }
     backCard(function () { showInv(fromPause); });
   }
   function pauseMenu() {
@@ -1293,12 +1290,12 @@ body.playing .pwb { display: flex; }
   /*PW-END-C*/
 
   // ====== Capitán: nivel guardado, rachas, materiales y mejora de espadas ======
-  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 }, tal: {}, bonus: 0, camp: {} };
-  var runXp = 0, runMat = { acero: 0, ambar: 0 }, streak = 0;
+  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 }, tal: {}, bonus: 0, camp: {}, tro: 0, isl: {}, ess: {}, forged: 0, nw: {} };
+  var runXp = 0, runMat = { acero: 0, ambar: 0, tro: 0, isl: {}, ess: {} }, streak = 0;
   function capLoad() {
     try {
       var o = JSON.parse(localStorage.getItem('isla-frutas-cap') || 'null');
-      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; CAP.tal = o.tal || {}; CAP.bonus = +o.bonus || 0; CAP.camp = o.camp || {}; }
+      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; CAP.tal = o.tal || {}; CAP.bonus = +o.bonus || 0; CAP.camp = o.camp || {}; CAP.tro = +o.tro || 0; CAP.isl = o.isl || {}; CAP.ess = o.ess || {}; CAP.forged = +o.forged || 0; CAP.nw = o.nw || {}; }
     } catch (e) {}
   }
   function capSave() { try { localStorage.setItem('isla-frutas-cap', JSON.stringify(CAP)); } catch (e) {} }
@@ -1309,19 +1306,13 @@ body.playing .pwb { display: flex; }
   function capPerk() { return (capLevel() - 1) * 2 + talRank('hp') * 4; }             // +2 de vida máxima por nivel del capitán
   function capCommit() {                                           // lo ganado en la partida pasa al perfil
     if (mode !== 'practica') {
-      CAP.xp += runXp; CAP.mat.acero += runMat.acero; CAP.mat.ambar += runMat.ambar; capSave();
+      CAP.xp += runXp; CAP.mat.acero += runMat.acero; CAP.mat.ambar += runMat.ambar; capCommitForja(); capSave();
     }
-    runXp = 0; runMat = { acero: 0, ambar: 0 };
+    runXp = 0; runMat = { acero: 0, ambar: 0, tro: 0, isl: {}, ess: {} };
   }
   var ISLE_LV = { templo: 1, hielo: 5, volcan: 10, selva: 15, desierto: 20, tormenta: 25 };
   function islandOpen(id) { return mode === 'practica' || capLevel() >= (ISLE_LV[id] || 1); }
-  function swLevel(id) { return Math.max(1, Math.min(3, CAP.lv[id] || 1)); }
-  var UPG = [null, null, { acero: 3, ambar: 1 }, { acero: 6, ambar: 3 }];   // costo para subir a nivel 2 y 3
-  function swUpgCost(id) { var L = swLevel(id); return L >= 3 ? null : UPG[L + 1]; }
-  function swUpgrade(id) {
-    var c = swUpgCost(id); if (!c || CAP.mat.acero < c.acero || CAP.mat.ambar < c.ambar) return false;
-    CAP.mat.acero -= c.acero; CAP.mat.ambar -= c.ambar; CAP.lv[id] = swLevel(id) + 1; capSave(); return true;
-  }
+  function swLevel(id) { return Math.max(1, Math.min(5, CAP.lv[id] || 1)); }
   function streakMul() { return 1 + Math.min(streak, 30) * 0.03; }
   function capKill(e) {                                            // se llama desde killE
     if (mode === 'practica') return;
@@ -1334,6 +1325,7 @@ body.playing .pwb { display: flex; }
       if (Math.random() < (0.05 + Math.min(streak, 20) * 0.004) * talMul('mat')) drops.push({ type: 'acero', x: e.x, y: e.y });
       if (Math.random() < (0.01 + Math.min(streak, 20) * 0.002) * talMul('mat')) drops.push({ type: 'ambar', x: e.x, y: e.y });
     }
+    forjaDrops(e);
   }
 
   // ====== Novedades: misiones, eventos nuevos, cofres escondidos, élite, frenesí, taller, logros, recompensa diaria ======
@@ -1590,6 +1582,7 @@ body.playing .pwb { display: flex; }
     backCard(showCapitan);
   }
   function nvStart() {
+    runFruit = fruitId;
     if (mode !== 'practica' && CAP.elx > 0) { CAP.elx--; blessDm *= 1.15; capSave(); pops.push({ x: hero.x, y: hero.y - 40, t: 1.6, text: 'Elixir de fuerza: +15% daño' }); }
   }
   function nvWave() { missProg('nivel', wave, true); achMax('nivel', wave); hidPlace(); biomeWave(); capSave(); }
@@ -1875,6 +1868,227 @@ body.playing .pwb { display: flex; }
   function stormDecor(c) {
     drawStormTower(c, WW / 2, PY - 6);
     [-170, 170].forEach(function (dx) { c.strokeStyle = '#9aa6b5'; c.lineWidth = 3; c.beginPath(); c.moveTo(WW / 2 + dx, PY + 50); c.lineTo(WW / 2 + dx, PY - 20); c.stroke(); c.fillStyle = '#ffe96b'; c.beginPath(); c.arc(WW / 2 + dx, PY - 22, 3.5, 0, 7); c.fill(); });
+  }
+
+  // ====== Proyecto grande, etapa 1: materiales nuevos y Forja de espadas ======
+  var runFruit = 'rayo';
+  var ISLMAT = {
+    templo: { n: 'Jade del templo', c: '#4fd18b' },
+    hielo: { n: 'Cristal helado', c: '#9be7ff' },
+    volcan: { n: 'Obsidiana', c: '#b07ae0' },
+    selva: { n: 'Savia viva', c: '#a8e04a' },
+    desierto: { n: 'Arena de oro', c: '#f0c869' },
+    tormenta: { n: 'Núcleo de rayo', c: '#ffe96b' }
+  };
+  function essName(f) { return 'Esencia ' + (FR[f] ? FR[f].name.replace('Fruta ', '') : f); }
+  function matHave(kind, key) {
+    if (kind === 'tro') return CAP.tro || 0;
+    if (kind === 'isl') return (CAP.isl || {})[key] || 0;
+    if (kind === 'ess') return (CAP.ess || {})[key] || 0;
+    return CAP.mat[kind] || 0;
+  }
+  function matAdd(kind, key, n) {
+    if (kind === 'tro') CAP.tro = (CAP.tro || 0) + n;
+    else if (kind === 'isl') { CAP.isl = CAP.isl || {}; CAP.isl[key] = (CAP.isl[key] || 0) + n; }
+    else if (kind === 'ess') { CAP.ess = CAP.ess || {}; CAP.ess[key] = (CAP.ess[key] || 0) + n; }
+    else CAP.mat[kind] = (CAP.mat[kind] || 0) + n;
+  }
+  function runAdd(kind, key, n) {
+    n = n || 1;
+    if (kind === 'tro') runMat.tro = (runMat.tro || 0) + n;
+    else { runMat[kind] = runMat[kind] || {}; runMat[kind][key] = (runMat[kind][key] || 0) + n; }
+  }
+  function forjaRunN() {
+    var n = runMat.tro || 0, k;
+    for (k in (runMat.isl || {})) n += runMat.isl[k];
+    for (k in (runMat.ess || {})) n += runMat.ess[k];
+    return n;
+  }
+  function capCommitForja() {                                       // los materiales nuevos pasan al perfil
+    CAP.tro = (CAP.tro || 0) + (runMat.tro || 0);
+    var k; CAP.isl = CAP.isl || {}; CAP.ess = CAP.ess || {};
+    for (k in (runMat.isl || {})) CAP.isl[k] = (CAP.isl[k] || 0) + runMat.isl[k];
+    for (k in (runMat.ess || {})) CAP.ess[k] = (CAP.ess[k] || 0) + runMat.ess[k];
+  }
+  // -- recetas
+  function recLines(a, b, t, isle, i, fr, e) {
+    var L = [{ kind: 'acero', n: a, name: 'Acero' }, { kind: 'ambar', n: b, name: 'Ámbar' }];
+    if (t) L.push({ kind: 'tro', n: t, name: 'Trofeo de jefe' });
+    if (i) L.push({ kind: 'isl', key: isle, n: i, name: ISLMAT[isle].n });
+    if (e) L.push({ kind: 'ess', key: fr, n: e, name: essName(fr) });
+    return L;
+  }
+  function costOk(L) { return L.every(function (q) { return matHave(q.kind, q.key) >= q.n; }); }
+  function costSpend(L) { L.forEach(function (q) { matAdd(q.kind, q.key, -q.n); }); }
+  function costHtml(L) {
+    return L.map(function (q) { var h = matHave(q.kind, q.key), ok = h >= q.n; return '<span style="color:' + (ok ? '#8ff0a8' : '#ff9a8a') + '">' + (ok ? '✓ ' : '✗ ') + q.name + ' ' + h + '/' + q.n + '</span>'; }).join('<br>');
+  }
+  var SWR = {
+    blanca: { isle: 'templo', fr: 'domo', a: 5, b: 2, t: 0, i: 3, e: 3 },
+    titan: { isle: 'templo', fr: 'sol', a: 10, b: 4, t: 1, i: 5, e: 5 },
+    helada: { isle: 'hielo', fr: 'hielo', a: 12, b: 5, t: 2, i: 5, e: 5 },
+    hambre: { isle: 'volcan', fr: 'llama', a: 10, b: 4, t: 1, i: 5, e: 4 },
+    pesada: { isle: 'selva', fr: 'resorte', a: 8, b: 3, t: 1, i: 4, e: 4 },
+    grifo: { isle: 'selva', fr: 'alma', a: 18, b: 8, t: 3, i: 8, e: 7 },
+    cielo: { isle: 'desierto', fr: 'luz', a: 10, b: 4, t: 1, i: 5, e: 4 },
+    noche: { isle: 'tormenta', fr: 'sismo', a: 16, b: 6, t: 2, i: 7, e: 6 },
+    rey: { isle: 'tormenta', fr: 'rayo', a: 18, b: 7, t: 3, i: 8, e: 7 }
+  };
+  var FORJA_ORDER = ['blanca', 'titan', 'helada', 'hambre', 'pesada', 'grifo', 'cielo', 'noche', 'rey'];
+  function swLines(id) { var R = SWR[id]; return recLines(R.a, R.b, R.t, R.isle, R.i, R.fr, R.e); }
+  function forjaOwned(id) { return !!INV.own[id]; }
+  function forjaCraft(id) {
+    if (!SWR[id] || INV.own[id]) return false;
+    var L = swLines(id); if (!costOk(L)) return false;
+    costSpend(L); INV.own[id] = true; if (!INV.sw) INV.sw = id; invSave();
+    CAP.forged = (CAP.forged || 0) + 1; capSave(); achAdd('forja', 1, true);
+    return true;
+  }
+  // -- mejora de espada (niveles 1 a 5)
+  var UPGX = [null, null, { a: 3, b: 1 }, { a: 6, b: 3 }, { a: 10, b: 4, i: 4, e: 4 }, { a: 14, b: 6, t: 1, i: 6, e: 6 }];
+  function swUpgLines(id) {
+    var L = swLevel(id); if (L >= 5) return null;
+    var u = UPGX[L + 1], R = SWR[id] || SWR.blanca;
+    return recLines(u.a, u.b, u.t || 0, R.isle, u.i || 0, R.fr, u.e || 0);
+  }
+  function swUpgrade(id) {
+    var L = swUpgLines(id); if (!L || !costOk(L)) return false;
+    costSpend(L); CAP.lv[id] = swLevel(id) + 1; capSave(); return true;
+  }
+  function swUpgCard(id, col, refresh) {
+    var L = swUpgLines(id), lv = swLevel(id);
+    var b = card('Nivel ' + lv + ' de 5', col, L ? 'Mejorar a nivel ' + (lv + 1) + ': +10 % de daño por nivel.<br>' + costHtml(L) : 'Nivel máximo.', '', function () {
+      if (swUpgrade(id)) { say('¡Espada mejorada!'); try { Sfx.coin(); } catch (e) {} refresh(); } else say('Te faltan materiales');
+    });
+    if (!L) b.disabled = true;
+    return b;
+  }
+  // -- destilar esencias / intercambiar materiales de isla (3 sobrantes -> 1)
+  function convSpare(kind, key) { var src = kind === 'ess' ? CAP.ess : CAP.isl, n = 0, k; for (k in src) if (k !== key) n += src[k] || 0; return n; }
+  function convDo(kind, key) {
+    var src = kind === 'ess' ? CAP.ess : CAP.isl, i, k, best;
+    if (convSpare(kind, key) < 3) return false;
+    for (i = 0; i < 3; i++) {
+      best = null;
+      for (k in src) if (k !== key && (src[k] || 0) > 0 && (best === null || src[k] > src[best])) best = k;
+      src[best]--;
+    }
+    src[key] = (src[key] || 0) + 1; capSave(); return true;
+  }
+  // -- botín nuevo: trofeos, materiales de isla y esencias de fruta
+  function randFruit() { var ks = Object.keys(FR); return ks[Math.floor(Math.random() * ks.length)]; }
+  function dropAt(type, x, y, extra) {
+    var d = { type: type, x: x + rnd(-14, 14), y: y + rnd(-14, 14) };
+    if (extra) for (var k in extra) d[k] = extra[k];
+    drops.push(d);
+  }
+  function forjaDrops(e) {
+    var mm = talMul('mat'), s = Math.min(streak, 20), x = e.x, y = e.y, i;
+    if (e.type === 'boss') {
+      dropAt('tro', x, y);
+      for (i = 0; i < 3; i++) dropAt('isl', x, y, { isle: curIsle });
+      for (i = 0; i < 2; i++) dropAt('esen', x, y, { f: runFruit });
+      dropAt('esen', x, y, { f: randFruit() });
+    } else if (e.type === 'ship') {
+      if (Math.random() < 0.35) dropAt('isl', x, y, { isle: curIsle });
+      if (Math.random() < 0.15) dropAt('esen', x, y, { f: runFruit });
+    } else {
+      if (Math.random() < (0.025 + s * 0.0015) * mm) dropAt('isl', x, y, { isle: curIsle });
+      if (Math.random() < (0.02 + s * 0.001) * mm) dropAt('esen', x, y, { f: runFruit });
+      if (e.elite) { dropAt('isl', x, y, { isle: curIsle }); dropAt('esen', x, y, { f: runFruit }); }
+    }
+  }
+  function forjaPick(dr) {
+    var nm, col;
+    if (dr.type === 'tro') { nm = 'Trofeo de jefe'; col = '#ffd24a'; if (mode !== 'practica') runAdd('tro', '', 1); }
+    else if (dr.type === 'isl') { nm = ISLMAT[dr.isle].n; col = ISLMAT[dr.isle].c; if (mode !== 'practica') runAdd('isl', dr.isle, 1); }
+    else { nm = essName(dr.f); col = FR[dr.f].color; if (mode !== 'practica') runAdd('ess', dr.f, 1); }
+    Sfx.coin(); burst(dr.x, dr.y, col, 8); pops.push({ x: dr.x, y: dr.y - 12, t: 0.9, text: '+1 ' + nm });
+  }
+  function drawForjaDrop(dr) {
+    var x = dr.x, y = dr.y, t = performance.now() / 1000;
+    ctx.save();
+    if (dr.type === 'isl') {
+      var c = (ISLMAT[dr.isle] || ISLMAT.templo).c;
+      ctx.fillStyle = c; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 7, y - 2); ctx.lineTo(x + 4, y + 7); ctx.lineTo(x - 4, y + 7); ctx.lineTo(x - 7, y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(x - 1, y - 7); ctx.lineTo(x + 3, y - 2); ctx.lineTo(x - 1, y - 1); ctx.closePath(); ctx.fill();
+    } else if (dr.type === 'esen') {
+      var fc = FR[dr.f] ? FR[dr.f].color : '#fff', pl = 0.7 + 0.3 * Math.sin(t * 6 + x);
+      ctx.fillStyle = 'rgba(255,255,255,' + 0.14 * pl + ')'; ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fill();
+      ctx.fillStyle = fc; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y + 1, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#5fcf6a'; ctx.beginPath(); ctx.moveTo(x + 1, y - 5); ctx.quadraticCurveTo(x + 8, y - 11, x + 9, y - 5); ctx.quadraticCurveTo(x + 4, y - 3, x + 1, y - 5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x - 2.2, y - 1.4, 1.8, 0, 7); ctx.fill();
+    } else {
+      ctx.fillStyle = '#ffd24a'; ctx.strokeStyle = '#a07a00'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x - 7, y - 8); ctx.lineTo(x + 7, y - 8); ctx.lineTo(x + 5, y + 1); ctx.quadraticCurveTo(x, y + 5, x - 5, y + 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - 7, y - 6); ctx.quadraticCurveTo(x - 12, y - 6, x - 9, y - 1); ctx.moveTo(x + 7, y - 6); ctx.quadraticCurveTo(x + 12, y - 6, x + 9, y - 1); ctx.stroke();
+      ctx.fillRect(x - 1.5, y + 3, 3, 4); ctx.fillRect(x - 5, y + 6, 10, 3);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * Math.sin(t * 5)) + ')'; ctx.fillRect(x - 4, y - 6, 2, 5);
+    }
+    ctx.restore();
+  }
+  // -- logros nuevos
+  ACH.push({ id: 'f3', n: 'Herrero', d: 'Fabrica 3 espadas en la forja', k: 'forja', v: 3 }, { id: 'f9', n: 'Maestro herrero', d: 'Fabrica las 9 espadas', k: 'forja', v: 9 });
+  // -- menús
+  var FORJA_ICON = '<svg class="fi" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="rgba(8,28,42,.6)" stroke="#ffb347" stroke-width="2.4"/><path d="M13 27 H46 C46 32 42 35 37 36 V41 H43 V48 H21 V41 H27 V36 C21 35 16 32 13 27Z" fill="#aab6c4" stroke="#e8eef5" stroke-width="2" stroke-linejoin="round"/><path d="M46 27 L54 24 L52 30 L46 31Z" fill="#8d99ae" stroke="#e8eef5" stroke-width="1.6" stroke-linejoin="round"/><path d="M24 19 l3 -6 M32 17 l0 -7 M40 19 l-3 -6" stroke="#ffd24a" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function forjaNews() {                                            // aviso y regalo de una sola vez
+    if (!CAP.nw) CAP.nw = {};
+    if (CAP.nw.forja) return '';
+    CAP.nw.forja = 1;
+    ISLE_IDS.forEach(function (id) { matAdd('isl', id, 2); });
+    Object.keys(FR).forEach(function (f) { matAdd('ess', f, 2); });
+    matAdd('tro', '', 1); capSave();
+    return '¡Novedad! Las espadas ahora se fabrican en la Forja. Te regalamos materiales para empezar.';
+  }
+  function showForja(msg) {
+    state = 'menu';
+    var n = FORJA_ORDER.filter(forjaOwned).length;
+    showOverlay('Forja', (msg ? msg + ' ' : '') + 'Las espadas se fabrican aquí con lo que sueltan los enemigos, los jefes y las islas. Tienes ' + n + ' de ' + FORJA_ORDER.length + '.');
+    card('Mochila de materiales', '#c9d6e6', 'Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + ' · Trofeos ' + (CAP.tro || 0), 'Mira todo lo que has reunido', function () { showMochila(); });
+    FORJA_ORDER.forEach(function (id) {
+      var P = PWR[id], R = SWR[id], has = forjaOwned(id), can = !has && costOk(swLines(id)), open = capLevel() >= (ISLE_LV[R.isle] || 1);
+      if (has) card('✓ ' + P.name, '#6fe08a', P.act + ' · ' + GR[P.gr][0], 'En tu inventario · Nivel ' + swLevel(id) + ' de 5', function () { showForjaDetalle(id); }, pwIconSvg(id, 'fi'));
+      else card((can ? '★ ' : '') + P.name, can ? '#7dffb0' : GR[P.gr][1], GR[P.gr][0] + ' · ' + ISLES[R.isle].name + ' + ' + essName(R.fr), can ? '¡Lista para fabricar!' : (open ? 'Faltan materiales' : 'Su isla se abre en el nivel ' + ISLE_LV[R.isle]), function () { showForjaDetalle(id); }, pwIconSvg(id, 'fi'));
+    });
+    if (PW_ALL) card('Materiales de prueba', '#8d99ae', 'Solo en la versión de prueba: te da 30 de cada material.', 'Para probar la Forja', function () {
+      CAP.mat.acero += 30; CAP.mat.ambar += 30; CAP.tro = (CAP.tro || 0) + 30; ISLE_IDS.forEach(function (i) { matAdd('isl', i, 30); }); Object.keys(FR).forEach(function (f) { matAdd('ess', f, 30); }); capSave(); showForja('Recibiste materiales de prueba.');
+    });
+    backCard(showTitle);
+  }
+  function showForjaDetalle(id, msg) {
+    state = 'menu';
+    var P = PWR[id], R = SWR[id], has = forjaOwned(id), col = GR[P.gr][1];
+    showOverlay(P.name, (msg ? msg + ' ' : '') + GR[P.gr][0] + ' · espada');
+    var i1 = card('Espada', col, P.desc, 'Poder: ' + P.act + ' · recarga ' + P.cd + ' s', function () {}, pwIconSvg(id, 'fi')), i2 = card('Pasiva', col, P.pas, '', function () {});
+    i1.style.pointerEvents = 'none'; i2.style.pointerEvents = 'none';
+    if (has) {
+      swUpgCard(id, col, function () { showForjaDetalle(id); });
+      var on = INV.sw === id;
+      card(on ? 'Quitar' : 'Equipar', '#6fe08a', on ? 'Dejas libre el espacio de espada.' : 'Reemplaza la espada que llevas.', '', function () { pwEquip(id); showForjaDetalle(id); });
+    } else {
+      var L = swLines(id), ok = costOk(L), open = capLevel() >= (ISLE_LV[R.isle] || 1);
+      var rc = card('Receta', col, costHtml(L), ISLMAT[R.isle].n + ' se consigue en la ' + ISLES[R.isle].name + (open ? '' : ' (se abre en el nivel ' + ISLE_LV[R.isle] + ')') + '. ' + essName(R.fr) + ' sale al jugar con la ' + FR[R.fr].name + '. Los trofeos los sueltan los jefes.', function () {});
+      rc.style.pointerEvents = 'none';
+      var fb = card('Fabricar', ok ? '#6fe08a' : '#8d99ae', ok ? 'Gastas los materiales y la espada es tuya.' : 'Te faltan materiales.', '', function () { if (forjaCraft(id)) { try { Sfx.coin(); } catch (e) {} showForjaDetalle(id, '¡Fabricaste ' + P.name + '!'); } });
+      if (!ok) fb.disabled = true;
+      L.forEach(function (q) {
+        if (q.kind !== 'ess' && q.kind !== 'isl') return;
+        var h = matHave(q.kind, q.key); if (h >= q.n) return;
+        var sp = convSpare(q.kind, q.key); if (sp < 3) return;
+        card((q.kind === 'ess' ? 'Destilar ' : 'Intercambiar ') + q.name, '#c8a2ff', 'Gastas 3 ' + (q.kind === 'ess' ? 'esencias de otras frutas' : 'materiales de otras islas') + ' y obtienes 1.', 'Te sobran ' + sp + ' · tienes ' + h + ' de ' + q.n, function () { convDo(q.kind, q.key); showForjaDetalle(id); });
+      });
+    }
+    backCard(function () { showForja(); });
+  }
+  function showMochila() {
+    state = 'menu';
+    showOverlay('Mochila de materiales', 'Todo lo que has reunido para la Forja. Se consigue jugando (en Práctica no cae nada).');
+    var c1 = card('Metales y trofeos', '#c9d6e6', 'Acero ' + CAP.mat.acero + '<br>Ámbar ' + CAP.mat.ambar + '<br>Trofeos de jefe ' + (CAP.tro || 0), 'Los trofeos solo los sueltan los jefes', function () {});
+    var c2 = card('Materiales de isla', '#6fe08a', ISLE_IDS.map(function (id) { return ISLMAT[id].n + ' ' + matHave('isl', id) + ' (' + ISLES[id].name + ')'; }).join('<br>'), 'Cada isla suelta el suyo', function () {});
+    var c3 = card('Esencias de fruta', '#c8a2ff', Object.keys(FR).map(function (f) { return essName(f) + ' ' + matHave('ess', f); }).join('<br>'), 'Salen de la fruta con la que juegas', function () {});
+    [c1, c2, c3].forEach(function (c) { c.style.pointerEvents = 'none'; });
+    backCard(function () { showForja(); });
   }
 
   function reset() {
@@ -3650,10 +3864,11 @@ body.playing .pwb { display: flex; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
     state = 'menu'; document.body.classList.remove('playing'); applyView();
-    capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = '';
+    capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = ''; var nws = forjaNews(); if (nws) dm = (dm ? dm + ' ' : '') + nws;
     showOverlay('El Tesoro Oculto', (dm ? dm + ' ' : '') + 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
     card('Inventario', '#c98a4b', 'Espadas poderosas y estilos de pelea. Tienes ' + pwOwnN() + ' de 19.', pwEqLine(), function () { showInv(false); }, INV_ICON);
+    card('Forja', '#ffb347', 'Fabrica espadas con materiales de las islas y de tus frutas.', 'Tienes ' + FORJA_ORDER.filter(forjaOwned).length + ' de ' + FORJA_ORDER.length + ' espadas', function () { showForja(); }, FORJA_ICON);
     card('Capitán', '#c8a2ff', 'Talentos, campaña, taller y logros.', 'Nivel ' + capLevel() + (talPts() ? ' · ' + talPts() + ' puntos de talento libres' : ''), function () { showCapitan(); });
     card('Con amigos', '#6fb7ff', 'Juega con otras personas en línea.', 'Muy pronto', function () { showFriends(); });
   }
@@ -3964,8 +4179,8 @@ body.playing .pwb { display: flex; }
     var nb = score > best;
     if (nb) { best = score; saveBest(); }
     bank = Math.min(400, Math.floor(gold / 2)); saveBank();
-    var gxp = Math.round(runXp), gac = runMat.acero, gam = runMat.ambar; capCommit();
-    showFruits(nb ? '¡Nuevo récord!' : 'La isla ha caído', resumenFinal() + ' Perdiste la mitad del botín y guardaste ' + bank + ' doblones para la próxima travesía. Ganaste ' + gxp + ' XP, ' + gac + ' acero y ' + gam + ' ámbar.');
+    var gxp = Math.round(runXp), gac = runMat.acero, gam = runMat.ambar, gfo = forjaRunN(); capCommit();
+    showFruits(nb ? '¡Nuevo récord!' : 'La isla ha caído', resumenFinal() + ' Perdiste la mitad del botín y guardaste ' + bank + ' doblones para la próxima travesía. Ganaste ' + gxp + ' XP, ' + gac + ' acero y ' + gam + ' ámbar' + (gfo ? ' (más ' + gfo + ' materiales de forja)' : '') + '.');
   }
   function pauseGame() {
     if (state !== 'play') return;
@@ -4092,8 +4307,8 @@ body.playing .pwb { display: flex; }
       note: function () { return 'Nivel ' + cannonLv + '/3'; }, buy: function () { cannonLv++; applyCd(); } },
     { name: 'Cofre misterioso', color: '#b57cff', desc: 'Sorpresa: salud completa, Aura, aliado, mejora o un tesoro.', cost: function () { return 60; }, can: function () { return true; },
       note: function () { return 'Premio al azar'; }, buy: mystery },
-    { name: 'Cofre del Rey', color: '#e9b44c', desc: 'Una espada o un estilo de pelea nuevo para tu inventario.', cost: function () { return 200; }, can: function () { return !PW_ALL && pwLocked().length > 0; },
-      note: function () { return 'Te faltan ' + pwLocked().length + ' tesoros'; }, buy: function () { var P = pwGrant(pwRoll(false)); shopMsg = P ? 'Cofre del Rey: ¡' + P.name + '! Ya está en tu Inventario.' : ''; } }
+    { name: 'Cofre del Rey', color: '#e9b44c', desc: 'Un estilo de pelea nuevo para tu inventario.', cost: function () { return 200; }, can: function () { return !PW_ALL && pwLockedSt().length > 0; },
+      note: function () { return 'Te faltan ' + pwLockedSt().length + ' estilos'; }, buy: function () { var P = pwGrant(pwRoll(false)); shopMsg = P ? 'Cofre del Rey: ¡' + P.name + '! Ya está en tu Inventario.' : ''; } }
   ];
   function openShop() { if (mode === 'super') { launch(); return; } state = 'shop'; shopMsg = ''; renderShop(); }
   function renderShop() {
@@ -4397,6 +4612,7 @@ body.playing .pwb { display: flex; }
         else if (dr.type === 'heart') { hero.hp = Math.min(maxhp, hero.hp + 15); burst(dr.x, dr.y, '#ff7a9a', 8); }
         else if (dr.type === 'soul') { hero.hp = Math.min(maxhp, hero.hp + 5); burst(dr.x, dr.y, '#ff8fd8', 6); }
         else if (dr.type === 'acero' || dr.type === 'ambar') { if (mode !== 'practica') runMat[dr.type]++; Sfx.coin(); burst(dr.x, dr.y, dr.type === 'acero' ? '#c9d6e6' : '#ffb347', 6); pops.push({ x: dr.x, y: dr.y - 12, t: 0.6, text: dr.type === 'acero' ? '+1 Acero' : '+1 Ámbar' }); }
+        else if (dr.type === 'isl' || dr.type === 'esen' || dr.type === 'tro') forjaPick(dr);
         else if (dr.type === 'iman') { drops.forEach(function (o) { o.pull = true; }); ring(dr.x, dr.y, 8, 120, 0.5, '#ff6a5c', 6); say('¡Imán! Todo el botín viene a ti'); }
         else if (dr.type === 'escudoP') { shieldHits += 2; ring(dr.x, dr.y, 8, 90, 0.5, '#6a8cff', 6); pops.push({ x: dr.x, y: dr.y - 14, t: 1, text: '¡Escudo +2!' }); }
         else { for (var q = 0; q < 3; q++) cd[q] = Math.max(0, cd[q] - 3); hero.boost = 3; burst(dr.x, dr.y, '#c8f2ff', 12); say('¡Rayo atrapado!'); }
@@ -6953,6 +7169,7 @@ body.playing .pwb { display: flex; }
       else if (dr.type === 'heart') { ctx.fillStyle = '#ff5a7a'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('♥', dr.x, dr.y); }
       else if (dr.type === 'acero') { ctx.fillStyle = '#9aa6b5'; ctx.beginPath(); ctx.moveTo(dr.x - 9, dr.y - 4); ctx.lineTo(dr.x - 5, dr.y - 8); ctx.lineTo(dr.x + 9, dr.y - 8); ctx.lineTo(dr.x + 5, dr.y + 2); ctx.lineTo(dr.x - 9, dr.y + 2); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e8eef5'; ctx.lineWidth = 1.2; ctx.stroke(); }
       else if (dr.type === 'ambar') { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.moveTo(dr.x, dr.y - 8); ctx.lineTo(dr.x + 6, dr.y); ctx.lineTo(dr.x, dr.y + 8); ctx.lineTo(dr.x - 6, dr.y); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#fff1c8'; ctx.lineWidth = 1; ctx.stroke(); }
+      else if (dr.type === 'isl' || dr.type === 'esen' || dr.type === 'tro') drawForjaDrop(dr);
       else if (dr.type === 'soul') { ctx.fillStyle = 'rgba(255,143,216,' + (0.6 + 0.3 * Math.sin(performance.now() / 120)) + ')'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(dr.x - 2, dr.y - 2, 2, 0, 7); ctx.fill(); }
       else { ctx.fillStyle = 'rgba(160,230,255,' + (0.5 + 0.3 * Math.sin(performance.now() / 120)) + ')'; ctx.beginPath(); ctx.arc(dr.x, dr.y, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚡', dr.x, dr.y + 1); }
     });
