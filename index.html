@@ -1290,12 +1290,12 @@ body.playing .pwb { display: flex; }
   /*PW-END-C*/
 
   // ====== Capitán: nivel guardado, rachas, materiales y mejora de espadas ======
-  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 }, tal: {}, bonus: 0, camp: {}, tro: 0, isl: {}, ess: {}, forged: 0, nw: {}, fs: {}, fq: {}, q: null };
+  var CAP = { xp: 0, mat: { acero: 0, ambar: 0 }, lv: {}, pot: 0, elx: 0, ach: {}, ast: {}, dly: { d: '', s: 0 }, tal: {}, bonus: 0, camp: {}, tro: 0, isl: {}, ess: {}, forged: 0, nw: {}, fs: {}, fq: {}, q: null, tt: {}, te: '' };
   var runXp = 0, runMat = { acero: 0, ambar: 0, tro: 0, isl: {}, ess: {} }, streak = 0;
   function capLoad() {
     try {
       var o = JSON.parse(localStorage.getItem('isla-frutas-cap') || 'null');
-      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; CAP.tal = o.tal || {}; CAP.bonus = +o.bonus || 0; CAP.camp = o.camp || {}; CAP.tro = +o.tro || 0; CAP.isl = o.isl || {}; CAP.ess = o.ess || {}; CAP.forged = +o.forged || 0; CAP.nw = o.nw || {}; CAP.fs = o.fs || {}; CAP.fq = o.fq || {}; CAP.q = o.q || null; }
+      if (o) { CAP.xp = +o.xp || 0; CAP.mat = { acero: +((o.mat || {}).acero) || 0, ambar: +((o.mat || {}).ambar) || 0 }; CAP.lv = o.lv || {}; CAP.pot = +o.pot || 0; CAP.elx = +o.elx || 0; CAP.ach = o.ach || {}; CAP.ast = o.ast || {}; CAP.dly = o.dly || { d: '', s: 0 }; CAP.tal = o.tal || {}; CAP.bonus = +o.bonus || 0; CAP.camp = o.camp || {}; CAP.tro = +o.tro || 0; CAP.isl = o.isl || {}; CAP.ess = o.ess || {}; CAP.forged = +o.forged || 0; CAP.nw = o.nw || {}; CAP.fs = o.fs || {}; CAP.fq = o.fq || {}; CAP.q = o.q || null; CAP.tt = o.tt || {}; CAP.te = o.te || ''; }
     } catch (e) {}
   }
   function capSave() { try { localStorage.setItem('isla-frutas-cap', JSON.stringify(CAP)); } catch (e) {} }
@@ -1303,7 +1303,7 @@ body.playing .pwb { display: flex; }
   function capNeed(L) { return 40 + 25 * (L - 1); }
   function capInfo(xp) { var L = 1, left = xp; while (left >= capNeed(L)) { left -= capNeed(L); L++; } return { lv: L, into: left, need: capNeed(L) }; }
   function capLevel() { return capInfo(CAP.xp).lv; }
-  function capPerk() { return (capLevel() - 1) * 2 + talRank('hp') * 4; }             // +2 de vida máxima por nivel del capitán
+  function capPerk() { return (capLevel() - 1) * 2 + talRank('hp') * 4 + ttFlat('hp'); }             // +2 de vida máxima por nivel del capitán
   function capCommit() {                                           // lo ganado en la partida pasa al perfil
     if (mode !== 'practica') {
       CAP.xp += runXp; CAP.mat.acero += runMat.acero; CAP.mat.ambar += runMat.ambar; capCommitForja(); capSave();
@@ -1604,7 +1604,7 @@ body.playing .pwb { display: flex; }
   ];
   var TAL_MAX = 5;
   function talRank(id) { return Math.max(0, Math.min(TAL_MAX, (CAP.tal && CAP.tal[id]) || 0)); }
-  function talMul(id) { for (var i = 0; i < TALS.length; i++) if (TALS[i].id === id) return 1 + TALS[i].per * talRank(id); return 1; }
+  function talMul(id) { for (var i = 0; i < TALS.length; i++) if (TALS[i].id === id) return (1 + TALS[i].per * talRank(id)) * ttMul(id); return 1; }
   function talSpent() { var n = 0; TALS.forEach(function (t) { n += talRank(t.id); }); return n; }
   function talPts() { return Math.max(0, (capLevel() - 1) + (CAP.bonus || 0) - talSpent()); }
   function showTalents(msg) {
@@ -1666,6 +1666,7 @@ body.playing .pwb { display: flex; }
     card('Campaña', '#6fb7ff', 'Retos por isla con premios.', ISLE_IDS.filter(function (id) { return CAMP[id] && campSt(id).i >= CAMP[id].length; }).length + ' de ' + ISLE_IDS.filter(function (id) { return CAMP[id]; }).length + ' islas completadas', function () { showCampana(); });
     card('Taller', '#ffb347', 'Fabrica pociones y elixires con acero y ámbar.', 'Pociones ' + CAP.pot + ' · Elixires ' + CAP.elx, function () { showTaller(''); });
     card('Logros', '#6fe08a', 'Retos que dan XP de capitán.', ACH.filter(function (a) { return CAP.ach[a.id]; }).length + ' de ' + ACH.length + ' conseguidos', function () { showLogros(); });
+    card('Títulos', '#ffd24a', 'Elige un título con un pequeño bono.', ttOn().n + ' · ' + TT.filter(function (t) { return ttHave(t.id); }).length + ' de ' + TT.length + ' conseguidos', function () { showTitulos(); });
     backCard(showTitle);
   }
   // -- ruinas: puzle de memoria con 3 pilares
@@ -2258,6 +2259,91 @@ body.playing .pwb { display: flex; }
     if (CAP.nw.mis) return '';
     CAP.nw.mis = 1; capSave();
     return '¡Novedad! Ahora hay Misiones del día y cada fruta sube de maestría. Mira el menú Misiones.';
+  }
+
+  // ====== Proyecto grande, etapa 3: títulos del capitán (cada uno da un pequeño bono) ======
+  function astN(k) { return (CAP.ast && CAP.ast[k]) || 0; }
+  function campN() { return ISLE_IDS.filter(function (id) { return CAMP[id] && campSt(id).i >= CAMP[id].length; }).length; }
+  function campTot() { return ISLE_IDS.filter(function (id) { return CAMP[id]; }).length; }
+  function fmBest() { var m = 1; Object.keys(FR).forEach(function (f) { m = Math.max(m, fmLevel(f)); }); return m; }
+  function fmCount(L) { return Object.keys(FR).filter(function (f) { return fmLevel(f) >= L; }).length; }
+  function ttNOk(skip) { return TT.filter(function (t) { return t.id !== skip && CAP.tt && CAP.tt[t.id]; }).length; }
+  var C_LV = '#6fb7ff', C_CB = '#ff7a5c', C_EX = '#6fe08a', C_FG = '#ffb347', C_FR = '#c8a2ff', C_TOP = '#ffd24a';
+  var TT = [
+    { id: 'grumete', n: 'Grumete', c: '#8d99ae', quiet: true, d: 'Tu primer título', p: function () { return [1, 1]; }, perk: {}, pt: 'Sin bonos' },
+    { id: 'marinero', n: 'Marinero', c: C_LV, d: 'Llega a capitán nivel 5', p: function () { return [capLevel(), 5]; }, perk: { spd: 0.02 }, pt: '+2% de velocidad' },
+    { id: 'contramaestre', n: 'Contramaestre', c: C_LV, d: 'Llega a capitán nivel 10', p: function () { return [capLevel(), 10]; }, perk: { xp: 0.04 }, pt: '+4% de XP' },
+    { id: 'oficial', n: 'Primer oficial', c: C_LV, d: 'Llega a capitán nivel 15', p: function () { return [capLevel(), 15]; }, perk: { dm: 0.03 }, pt: '+3% de daño' },
+    { id: 'lobo', n: 'Lobo de mar', c: C_LV, d: 'Llega a capitán nivel 20', p: function () { return [capLevel(), 20]; }, perk: { hp: 8 }, pt: '+8 de vida máxima' },
+    { id: 'almirante', n: 'Almirante', c: C_LV, d: 'Llega a capitán nivel 30', p: function () { return [capLevel(), 30]; }, perk: { dm: 0.04 }, pt: '+4% de daño' },
+    { id: 'cazador', n: 'Cazador de piratas', c: C_CB, d: 'Derrota 500 enemigos', p: function () { return [astN('kills'), 500]; }, perk: { dm: 0.03 }, pt: '+3% de daño' },
+    { id: 'leyenda', n: 'Leyenda del mar', c: C_CB, d: 'Derrota 1000 enemigos', p: function () { return [astN('kills'), 1000]; }, perk: { hp: 6 }, pt: '+6 de vida máxima' },
+    { id: 'rompejefes', n: 'Rompejefes', c: C_CB, d: 'Derrota 5 jefes', p: function () { return [astN('boss'), 5]; }, perk: { def: -0.03 }, pt: '-3% de daño recibido' },
+    { id: 'azote', n: 'Azote de jefes', c: C_CB, d: 'Derrota 25 jefes', p: function () { return [astN('boss'), 25]; }, perk: { dm: 0.04 }, pt: '+4% de daño' },
+    { id: 'imparable', n: 'Imparable', c: C_CB, d: 'Racha de 25 sin recibir daño', p: function () { return [astN('racha'), 25]; }, perk: { spd: 0.03 }, pt: '+3% de velocidad' },
+    { id: 'cazaelites', n: 'Cazaélites', c: C_CB, d: 'Derrota 10 enemigos élite', p: function () { return [astN('elite'), 10]; }, perk: { cd: 0.03 }, pt: '+3% de recarga' },
+    { id: 'alquimista', n: 'Alquimista', c: C_CB, d: 'Haz 50 combos elementales', p: function () { return [astN('combo'), 50]; }, perk: { cd: 0.04 }, pt: '+4% de recarga' },
+    { id: 'navegante', n: 'Navegante', c: C_EX, d: 'Llega al nivel 10 en una partida', p: function () { return [astN('nivel'), 10]; }, perk: { gold: 0.05 }, pt: '+5% de doblones' },
+    { id: 'buscatesoros', n: 'Buscatesoros', c: C_EX, d: 'Abre 10 cofres escondidos', p: function () { return [astN('cofre'), 10]; }, perk: { mat: 0.06 }, pt: '+6% de materiales' },
+    { id: 'cronista', n: 'Cronista', c: C_EX, d: 'Completa 5 retos de campaña', p: function () { return [astN('campaña'), 5]; }, perk: { xp: 0.05 }, pt: '+5% de XP' },
+    { id: 'conquistador', n: 'Conquistador', c: C_EX, d: 'Completa la campaña de todas las islas', p: function () { return [campN(), campTot()]; }, perk: { hp: 10 }, pt: '+10 de vida máxima' },
+    { id: 'constante', n: 'Constante', c: C_EX, d: 'Reclama 15 misiones del día', p: function () { return [astN('qd'), 15]; }, perk: { gold: 0.05 }, pt: '+5% de doblones' },
+    { id: 'domador', n: 'Domador de frutas', c: C_EX, d: 'Reclama 9 misiones de fruta', p: function () { return [astN('qf'), 9]; }, perk: { dm: 0.03 }, pt: '+3% de daño' },
+    { id: 'artesano', n: 'Artesano', c: C_FG, d: 'Fabrica 5 objetos en el taller', p: function () { return [astN('taller'), 5]; }, perk: { mat: 0.08 }, pt: '+8% de materiales' },
+    { id: 'herrero', n: 'Herrero', c: C_FG, d: 'Fabrica 3 espadas en la forja', p: function () { return [astN('forja'), 3]; }, perk: { dm: 0.03 }, pt: '+3% de daño' },
+    { id: 'maestroherrero', n: 'Maestro herrero', c: C_FG, d: 'Fabrica las 9 espadas de la forja', p: function () { return [astN('forja'), 9]; }, perk: { dm: 0.05 }, pt: '+5% de daño' },
+    { id: 'aprendiz', n: 'Aprendiz de frutas', c: C_FR, d: 'Lleva una fruta a maestría 5', p: function () { return [fmBest(), 5]; }, perk: { dm: 0.02 }, pt: '+2% de daño' },
+    { id: 'maestrofrutal', n: 'Maestro frutal', c: C_FR, d: 'Lleva una fruta a maestría 10', p: function () { return [fmBest(), 10]; }, perk: { dm: 0.04 }, pt: '+4% de daño' },
+    { id: 'sabio', n: 'Sabio de las frutas', c: C_FR, d: 'Las 9 frutas en maestría 5', p: function () { return [fmCount(5), 9]; }, perk: { xp: 0.08 }, pt: '+8% de XP' },
+    { id: 'senor', n: 'Señor de las frutas', c: C_FR, d: 'Las 9 frutas en maestría 10', p: function () { return [fmCount(10), 9]; }, perk: { dm: 0.06 }, pt: '+6% de daño' },
+    { id: 'tesoro', n: 'Dueño del Tesoro Oculto', c: C_TOP, d: 'Consigue todos los demás títulos', p: function () { return [ttNOk('tesoro'), TT.length - 1]; }, perk: { dm: 0.05, xp: 0.05 }, pt: '+5% de daño y +5% de XP' }
+  ];
+  var TT_BY = {}; TT.forEach(function (t) { TT_BY[t.id] = t; });
+  function ttHave(id) { return !!(CAP.tt && CAP.tt[id]); }
+  function ttOn() {                                                 // el título equipado (si no hay, Grumete)
+    if (!TT_BY) return null;
+    var id = CAP.te || 'grumete';
+    if (id !== 'grumete' && !ttHave(id)) id = 'grumete';
+    return TT_BY[id] || TT_BY.grumete;
+  }
+  function ttPerk() { var t = ttOn(); return t ? t.perk : {}; }
+  function ttMul(id) { return id === 'hp' ? 1 : 1 + (ttPerk()[id] || 0); }
+  function ttFlat(id) { return ttPerk()[id] || 0; }
+  function ttCheck() {                                              // anota los títulos ganados; devuelve el aviso
+    if (!CAP.tt) CAP.tt = {};
+    var fresh = [], any = false;
+    TT.forEach(function (t) {
+      if (CAP.tt[t.id]) return;
+      var p = t.p();
+      if (p[0] >= p[1]) { CAP.tt[t.id] = 1; any = true; if (!t.quiet) fresh.push(t.n); }
+    });
+    if (any) capSave();
+    if (!fresh.length) return '';
+    return fresh.length > 3 ? '¡' + fresh.length + ' títulos nuevos!' + ' Míralos en Capitán → Títulos.' : '¡' + (fresh.length > 1 ? 'Nuevos títulos' : 'Nuevo título') + ': ' + fresh.join(', ') + '! Míralos en Capitán → Títulos.';
+  }
+  function ttNews() {                                               // aviso de una sola vez
+    if (!CAP.nw) CAP.nw = {};
+    if (CAP.nw.tit) return '';
+    CAP.nw.tit = 1; capSave();
+    return '¡Novedad! Ahora hay Títulos con pequeños bonos: elige uno en Capitán → Títulos.';
+  }
+  function showTitulos(msg) {
+    state = 'menu';
+    var nn = ttCheck(), cur = ttOn(), have = TT.filter(function (t) { return ttHave(t.id); });
+    showOverlay('Títulos', (msg ? msg + ' ' : '') + (nn ? nn + ' ' : '') + 'Tienes ' + have.length + ' de ' + TT.length + '. Elige uno: su bono vale en todas tus partidas. Ahora: ' + cur.n + ' (' + cur.pt + ').');
+    have.forEach(function (t) {
+      var on = cur.id === t.id;
+      card((on ? '✓ ' : '') + t.n, on ? '#6fe08a' : t.c, t.pt + ' · ' + t.d, on ? 'Equipado' : 'Toca para equipar', function () {
+        if (on) return;
+        CAP.te = t.id; capSave(); try { Sfx.coin(); } catch (e) {} showTitulos('Equipaste «' + t.n + '».');
+      });
+    });
+    TT.forEach(function (t) {
+      if (ttHave(t.id)) return;
+      var p = t.p(), b = card(t.n, '#8d99ae', t.d + ' · Bono: ' + t.pt, Math.min(p[0], p[1]) + ' / ' + p[1], function () {});
+      b.disabled = true;
+    });
+    backCard(showCapitan);
   }
 
   function reset() {
@@ -4033,8 +4119,8 @@ body.playing .pwb { display: flex; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
     state = 'menu'; document.body.classList.remove('playing'); applyView();
-    capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = ''; var nws = forjaNews(); if (nws) dm = (dm ? dm + ' ' : '') + nws; var nws2 = misNews(); if (nws2) dm = (dm ? dm + ' ' : '') + nws2;
-    showOverlay('El Tesoro Oculto', (dm ? dm + ' ' : '') + 'Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
+    capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = ''; var nws = forjaNews(); if (nws) dm = (dm ? dm + ' ' : '') + nws; var nws2 = misNews(); if (nws2) dm = (dm ? dm + ' ' : '') + nws2; var nws3 = ttNews(); if (nws3) dm = (dm ? dm + ' ' : '') + nws3; var tcm = ttCheck(); if (tcm) dm = (dm ? dm + ' ' : '') + tcm;
+    showOverlay('El Tesoro Oculto', (dm ? dm + ' ' : '') + ttOn().n + ' · Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
     card('Jugar solo', '#f2b632', 'Tú contra los piratas: elige modo, isla y fruta.', selLine(), function () { showModes(); });
     card('Inventario', '#c98a4b', 'Espadas poderosas y estilos de pelea. Tienes ' + pwOwnN() + ' de 19.', pwEqLine(), function () { showInv(false); }, INV_ICON);
     card('Forja', '#ffb347', 'Fabrica espadas con materiales de las islas y de tus frutas.', 'Tienes ' + FORJA_ORDER.filter(forjaOwned).length + ' de ' + FORJA_ORDER.length + ' espadas', function () { showForja(); }, FORJA_ICON);
