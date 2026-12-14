@@ -145,6 +145,35 @@ body.playing .pwb { display: flex; }
   body:not(.playing) .abil { display: none; }
   body:not(.playing) .help { display: none; }
 }
+/* pantalla dividida: cada mitad es una partida completa dentro de un marco */
+body.split { padding: 0; display: block; overflow: hidden; overscroll-behavior: none; }
+body.split .game { max-width: none; width: 100%; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 3px; padding: 3px 4px 4px; box-sizing: border-box; }
+body.split .hud h1, body.split .help { display: none; }
+body.split .hud { grid-row: 1; grid-column: 1; align-self: start; z-index: 4; margin: 6px 8px 0; pointer-events: none; }
+body.split .hud button { pointer-events: auto; }
+body.split .stats { gap: 4px; background: rgba(8, 28, 42, .6); border-radius: 10px; padding: 2px 6px; font-size: .68rem; text-shadow: 0 1px 3px #000; box-sizing: border-box; }
+body.split .stats span small { font-size: .5rem; letter-spacing: .06em; }
+body.split .pause { font-size: .8rem; padding: 3px 8px; box-shadow: 0 2px 0 #a2741a; }
+body.split .stage { grid-row: 1; grid-column: 1; width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; margin: 0; flex-shrink: 1; }
+body.j1 .stage { border-color: #4aa3ff; }
+body.j2 .stage { border-color: #ff7a5c; }
+body.split .abil { grid-row: 2; width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+body.split .abil button { min-height: 44px; padding: 3px 1px; gap: 1px; box-shadow: 0 2px 0 #17303f; }
+body.split .abil button span { font-size: .52rem; line-height: 1.05; }
+body.split .abil button .ai { width: 18px; height: 18px; }
+body.split .pwb { right: 5px; bottom: 6px; gap: 8px; }
+body.split .pwb button { width: 44px; height: 44px; border-width: 2px; }
+body.split .pwb button .ic { width: 30px; height: 30px; }
+body.split .pwb button .nm { right: 50px; font-size: .52rem; }
+body.split:not(.playing) .hud, body.split:not(.playing) .abil { display: none; }
+body.split .overlay { padding: 8px; gap: 5px; }
+body.split.playing .overlay { padding-top: 46px; }
+body.split .overlay h2 { font-size: 1.45rem; }
+body.split .overlay p { font-size: .74rem; line-height: 1.3; }
+body.split .card { padding: 6px 10px; font-size: .72rem; }
+body.split .card b { font-size: 1.05rem; }
+body.split .card.hasfi { padding-left: 62px; min-height: 54px; }
+body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
 </style>
 
 
@@ -192,14 +221,107 @@ body.playing .pwb { display: flex; }
 
 <script>
 (function () {
+  // ====== Pantalla dividida: dos jugadores en el mismo celular, cada uno con su propia partida ======
+  // La misma página se abre de tres formas: normal; "#dividida:modo:isla" (el marco con las dos mitades)
+  // y "#j1:modo:isla" / "#j2:modo:isla" (cada mitad es una partida completa dentro de un marco).
+  var SPLIT = 0, SPLIT_MODE = '', SPLIT_ISLE = '';
+  (function () { var m = /^#j([12]):([a-z]+):([a-z]+)/.exec(location.hash || ''); if (m) { SPLIT = +m[1]; SPLIT_MODE = m[2]; SPLIT_ISLE = m[3]; } })();
+  function splitWrapper() {
+    var P = /^#dividida:([a-z]+):([a-z]+)/.exec(location.hash || '') || [], md = P[1] || 'aventura', is = P[2] || 'templo';
+    var base = location.href.split('#')[0];
+    var MN = { aventura: 'Aventura', super: 'Supervivencia', jefes: 'Jefes' };
+    var IN = { templo: 'Isla del Templo', hielo: 'Isla Helada', volcan: 'Isla del Volcán', selva: 'Isla de la Selva', desierto: 'Isla del Desierto', tormenta: 'Isla de la Tormenta' };
+    var g = document.querySelector('.game'); if (g) g.style.display = 'none';
+    document.body.style.cssText = 'margin:0;padding:0;display:block;background:#06151f;overflow:hidden;touch-action:none';
+    var css = document.createElement('style');
+    css.textContent =
+      '#sp{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:#06151f}' +
+      '#sp iframe{width:100%;height:100%;border:0;display:block;background:#0b2a3f}' +
+      '#sp .bar{background:#f2b632}' +
+      '@media (orientation:portrait){#sp{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 8px minmax(0,1fr)}#sp .f2{grid-row:1;transform:rotate(180deg)}#sp .bar{grid-row:2}#sp .f1{grid-row:3}}' +
+      '.spo{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;background:rgba(6,21,31,.97);color:#fff7e6;font-family:"Nunito",system-ui,sans-serif;overflow-y:auto}' +
+      '.spo h1{font-family:"Pirata One",Georgia,serif;font-weight:400;font-size:2rem;margin:0;color:#f2b632}' +
+      '.spo p{margin:0;max-width:38ch;line-height:1.4;font-size:.9rem}' +
+      '.spb{font-family:"Pirata One",Georgia,serif;font-size:1.25rem;background:#f2b632;color:#3a2208;border:0;border-radius:8px;padding:10px 24px;box-shadow:0 4px 0 #a2741a;cursor:pointer;touch-action:manipulation}' +
+      '.spb.g{background:#2a4a5e;color:#fff7e6;box-shadow:0 4px 0 #17303f}' +
+      '.spx{position:fixed;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;z-index:5;border-radius:50%;padding:0;font:800 13px system-ui,sans-serif;background:#0b1a24;color:#fff;border:2px solid #f2b632;box-shadow:none;opacity:.85;touch-action:manipulation}' +
+      '.spp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;max-width:min(88vw,430px);background:rgba(8,28,42,.97);border:3px solid #f2b632;border-radius:14px;padding:14px 18px;text-align:center;color:#fff7e6;font-family:"Nunito",system-ui,sans-serif}' +
+      '.spp h2{font-family:"Pirata One",Georgia,serif;font-weight:400;font-size:1.7rem;margin:0 0 6px;color:#f2b632}' +
+      '.spp p{margin:4px 0;line-height:1.35;font-size:.9rem}.spp .row{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}';
+    document.head.appendChild(css);
+    function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
+    var fr = {}, ready = {}, res = {}, pan = null, tmo = 0;
+    function leave() { location.replace(base); }
+    function clearPan() { if (pan && pan.parentNode) pan.parentNode.removeChild(pan); pan = null; }
+    function panel(html, btns) {
+      clearPan(); pan = el('div', 'spp', html); var row = el('div', 'row');
+      btns.forEach(function (b) { var x = el('button', 'spb' + (b[2] ? ' ' + b[2] : ''), b[0]); x.type = 'button'; x.addEventListener('click', function () { b[1](); }); row.appendChild(x); });
+      pan.appendChild(row); document.body.appendChild(pan);
+    }
+    function askExit() { panel('<h2>¿Salir?</h2><p>Se termina la partida de los dos jugadores.</p>', [['Sí, salir', leave], ['Seguir jugando', clearPan, 'g']]); }
+    function build() {
+      clearPan(); res = {}; ready = {};
+      var root = document.getElementById('sp'); if (!root) { root = el('div'); root.id = 'sp'; document.body.appendChild(root); }
+      root.innerHTML = '';
+      [1, 2].forEach(function (n) { var f = el('iframe', 'f' + n); f.setAttribute('allow', 'autoplay; fullscreen'); f.setAttribute('title', 'Jugador ' + n); fr[n] = f; });
+      root.appendChild(fr[1]); root.appendChild(el('div', 'bar')); root.appendChild(fr[2]);
+      fr[1].src = base + '#j1:' + md + ':' + is; fr[2].src = base + '#j2:' + md + ':' + is;
+      clearTimeout(tmo);
+      tmo = setTimeout(function () { if (!(ready[1] && ready[2]) && !pan) panel('<h2>No se pudo abrir</h2><p>La pantalla dividida no cargó aquí. Prueba en la app instalada.</p>', [['Salir', leave]]); }, 9000);
+    }
+    function check() {
+      if (!res[1] || !res[2]) return;
+      var a = res[1], b = res[2], w = a.score > b.score ? 1 : b.score > a.score ? 2 : a.wave > b.wave ? 1 : b.wave > a.wave ? 2 : 0;
+      function ln(n, r) { return '<p><b style="color:' + (n === 1 ? '#4aa3ff' : '#ff7a5c') + '">Jugador ' + n + ':</b> ' + r.score + ' puntos · nivel ' + r.wave + ' · ' + r.kills + ' bajas</p>'; }
+      panel('<h2>' + (w ? '¡Gana el Jugador ' + w + '!' : '¡Empate!') + '</h2>' + ln(1, a) + ln(2, b), [['Revancha', build], ['Salir', leave, 'g']]);
+    }
+    window.addEventListener('message', function (e) {
+      var d = e.data; if (!d || d.sp !== 1) return;
+      var n = fr[1] && e.source === fr[1].contentWindow ? 1 : fr[2] && e.source === fr[2].contentWindow ? 2 : 0; if (!n) return;
+      if (d.t === 'ready') { ready[n] = 1; if (ready[1] && ready[2] && pan && /No se pudo/.test(pan.innerHTML)) clearPan(); }
+      else if (d.t === 'over') { res[n] = { score: +d.score || 0, wave: +d.wave || 0, kills: +d.kills || 0 }; check(); }
+      else if (d.t === 'exit') askExit();
+    });
+    window.addEventListener('hashchange', function () { if (!/^#dividida/.test(location.hash || '')) leave(); });
+    var ov = el('div', 'spo','<h1>Pantalla dividida</h1><p><b>' + (MN[md] || md) + ' · ' + (IN[is] || is) + '</b></p><p>Cada jugador juega su propia partida en su mitad, al mismo tiempo. Gana quien consiga más puntos.</p><p>Celular de lado: uno a cada lado. Celular en vertical: frente a frente (la mitad de arriba se ve al revés para quien está al otro lado).</p>');
+    var go = el('button', 'spb', 'Toca para empezar'), no = el('button', 'spb g', 'Volver');
+    go.type = 'button'; no.type = 'button';
+    go.addEventListener('click', function () {
+      try { var de = document.documentElement, pr = (de.requestFullscreen || de.webkitRequestFullscreen || function () {}).call(de); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); } catch (e) {}
+      if (ov.parentNode) ov.parentNode.removeChild(ov);
+      build();
+      var xb = el('button', 'spx', '✕'); xb.type = 'button'; xb.setAttribute('aria-label', 'Salir'); xb.addEventListener('click', askExit); document.body.appendChild(xb);
+    });
+    no.addEventListener('click', leave);
+    ov.appendChild(go); ov.appendChild(no); document.body.appendChild(ov);
+  }
+  if (!SPLIT && /^#dividida/.test(location.hash || '')) { splitWrapper(); return; }
+  var localStorage;                                                  // en la mitad del jugador 2 el perfil es aparte ("-j2")
+  try {
+    localStorage = window.localStorage;
+    if (SPLIT === 2) { var LSR = window.localStorage; localStorage = { getItem: function (k) { return LSR.getItem(k + '-j2'); }, setItem: function (k, v) { LSR.setItem(k + '-j2', v); }, removeItem: function (k) { LSR.removeItem(k + '-j2'); } }; }
+  } catch (e) { localStorage = { getItem: function () { return null; }, setItem: function () {}, removeItem: function () {} }; }
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('cv'), ctx = cv.getContext('2d');
   // Calidad adaptativa: empieza en 2x y baja sola si el celular va lento (evita el lag)
-  var QL = 0, QAUTO = 2;
+  var QL = 0, QAUTO = SPLIT ? 1.5 : 2;
   var LAND_MQ = window.matchMedia ? window.matchMedia('(orientation: landscape) and (max-height: 700px)') : null;
   function applyView() {
     var land = !!(LAND_MQ && LAND_MQ.matches), nW = land ? 720 : 360, nH = land ? 360 : 560;
-    if (land && document.body.classList.contains('playing')) {
+    if (SPLIT) {
+      // pantalla dividida: la vista sigue la forma real de la mitad (sin deformar) y se ve un poco más lejos
+      var stS = document.querySelector('.stage'), rS = stS && stS.getBoundingClientRect();
+      nW = 440; nH = 340;
+      if (rS && rS.width > 100 && rS.height > 60) {
+        var kS = 0.9; nW = rS.width / kS; nH = rS.height / kS;
+        if (nW < 300) { nH = nH * 300 / nW; nW = 300; }
+        if (nH < 260) { nW = nW * 260 / nH; nH = 260; }
+        if (nW > 640) { nH = nH * 640 / nW; nW = 640; }
+        if (nH > 640) { nW = nW * 640 / nH; nH = 640; }
+        nW = Math.round(nW); nH = Math.round(nH);
+      }
+    } else if (land && document.body.classList.contains('playing')) {
       // el mapa llena toda la zona: la vista se adapta a la forma real de la pantalla
       var st0 = document.querySelector('.stage'), r0 = st0 && st0.getBoundingClientRect();
       if (r0 && r0.width > 100 && r0.height > 60) {
@@ -1265,7 +1387,7 @@ body.playing .pwb { display: flex; }
   }
   function pauseMenu() {
     state = 'pause';
-    showOverlay('Pausa', 'La isla espera, capitán.'); $('resume').hidden = false;
+    showOverlay('Pausa', 'La isla espera, capitán.'); $('resume').textContent = 'Seguir navegando'; $('resume').hidden = false;
     card('Inventario', '#c98a4b', 'Cambia de espada o de estilo de pelea.', pwEqLine(), function () { showInv(true); }, INV_ICON);
     var qb = card('Salir al menú', '#8d99ae', 'Termina esta partida y vuelve al menú.', '', function () {
       if (!qb.getAttribute('data-sure')) { qb.setAttribute('data-sure', '1'); qb.innerHTML = '<b>¿Seguro?</b>Toca otra vez para salir. Perderás esta partida.'; }
@@ -2344,6 +2466,36 @@ body.playing .pwb { display: flex; }
       b.disabled = true;
     });
     backCard(showCapitan);
+  }
+
+  // ====== Pantalla dividida, dentro de cada mitad ======
+  function splitMsg(o) { o.sp = 1; o.p = SPLIT; try { parent.postMessage(o, '*'); } catch (e) {} }
+  function splitBegin() {                                           // cada mitad empieza eligiendo su fruta
+    document.body.classList.add('split', 'j' + SPLIT);
+    if (MODES[SPLIT_MODE] && SPLIT_MODE !== 'practica') mode = SPLIT_MODE;
+    if (ISLES[SPLIT_ISLE]) curIsle = SPLIT_ISLE;
+    loadBest(); applyView();
+    showFruits('Jugador ' + SPLIT, MODES[mode].name + ' · ' + ISLES[curIsle].name + '. Elige tu fruta para empezar.');
+    splitMsg({ t: 'ready' });
+  }
+  function splitOver() { splitMsg({ t: 'over', score: score, wave: wave, kills: stats.kills }); }
+  function splitExit() { splitMsg({ t: 'exit' }); }
+  // -- menú: elegir modo e isla y abrir el marco de las dos mitades
+  function splitSetup() {
+    state = 'menu';
+    showOverlay('Pantalla dividida', 'Dos jugadores en el mismo celular: cada uno juega su propia partida en su mitad, al mismo tiempo. Gana quien consiga más puntos. Elige el modo.');
+    ['aventura', 'super', 'jefes'].forEach(function (id) { var M = MODES[id]; card(M.name, M.color, M.desc, 'Toca para elegir la isla', function () { splitIsland(id); }); });
+    backCard(showFriends);
+  }
+  function splitIsland(md) {
+    state = 'menu';
+    showOverlay('Elige la isla', 'Modo: ' + MODES[md].name + '. En pantalla dividida todas las islas están abiertas para los dos.');
+    ISLE_IDS.forEach(function (id) { var I = ISLES[id]; card(I.name, I.color, I.desc, 'Tamaño: ' + I.size, function () { splitLaunch(md, id); }, isleIcon(id)); });
+    backCard(splitSetup);
+  }
+  function splitLaunch(md, is) {
+    var base = location.href.split('#')[0];
+    location.href = base + '#dividida:' + md + ':' + is; location.reload();
   }
 
   function reset() {
@@ -4118,6 +4270,7 @@ body.playing .pwb { display: flex; }
   function selLine() { return MODES[mode].name + ' · ' + ISLES[curIsle].name; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
+    if (SPLIT) { splitExit(); return; }
     state = 'menu'; document.body.classList.remove('playing'); applyView();
     capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = ''; var nws = forjaNews(); if (nws) dm = (dm ? dm + ' ' : '') + nws; var nws2 = misNews(); if (nws2) dm = (dm ? dm + ' ' : '') + nws2; var nws3 = ttNews(); if (nws3) dm = (dm ? dm + ' ' : '') + nws3; var tcm = ttCheck(); if (tcm) dm = (dm ? dm + ' ' : '') + tcm;
     showOverlay('El Tesoro Oculto', (dm ? dm + ' ' : '') + ttOn().n + ' · Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
@@ -4127,11 +4280,12 @@ body.playing .pwb { display: flex; }
     var qn = qReadyN(), qd = qDaily().l.filter(function (x) { return x.c; }).length;
     card((qn ? '★ ' : '') + 'Misiones', qn ? '#7dffb0' : '#6fe08a', 'Misiones del día y de cada fruta. Suben la maestría de tus frutas.', qn ? qn + (qn > 1 ? ' listas' : ' lista') + ' para reclamar' : 'Hoy: ' + qd + ' de 3 reclamadas', function () { showMisiones(); }, MIS_ICON);
     card('Capitán', '#c8a2ff', 'Talentos, campaña, taller y logros.', 'Nivel ' + capLevel() + (talPts() ? ' · ' + talPts() + ' puntos de talento libres' : ''), function () { showCapitan(); });
-    card('Con amigos', '#6fb7ff', 'Juega con otras personas en línea.', 'Muy pronto', function () { showFriends(); });
+    card('Con amigos', '#6fb7ff', 'Dos jugadores en este celular con la pantalla dividida. En línea, muy pronto.', 'Pantalla dividida lista', function () { showFriends(); });
   }
   function showFriends() {
     state = 'menu';
-    showOverlay('Con amigos', 'Esta parte todavía se está construyendo. Pronto podrás invitar con un enlace, añadir amigos y jugar en línea.');
+    showOverlay('Con amigos', 'Ya puedes jugar de a dos en este mismo celular con la pantalla dividida. Jugar en línea todavía se está construyendo.');
+    card('Pantalla dividida', '#6fe08a', 'Dos jugadores en el mismo celular, cada uno en su mitad.', 'Lista para jugar', function () { splitSetup(); });
     [['Invitar con un enlace', 'Mandas un enlace y tu amigo entra a tu isla.'], ['Añadir amigo', 'Guarda a tus amigos para invitarlos rápido.'], ['Partida en vivo', 'Juega en línea con otras personas.']].forEach(function (q) {
       card(q[0], '#6fb7ff', q[1], 'Muy pronto', function () {}).disabled = true;
     });
@@ -4164,8 +4318,9 @@ body.playing .pwb { display: flex; }
     showOverlay(title, text);
     var ids = Object.keys(FR);
     for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    if (SPLIT && state === 'over') { card('Esperando al otro jugador…', '#8d99ae', 'Cuando los dos terminen verán quién ganó.', '', function () {}).disabled = true; return; }
     ids.slice(0, 3).forEach(function (id) { var f = FR[id]; card(f.name, f.color, '', mode === 'practica' ? '' : 'Maestría ' + fmLevel(id) + (fmLevel(id) > 1 ? ' · +' + 3 * (fmLevel(id) - 1) + ' % de daño' : ''), function () { startGame(id); }, frIcon(id)); });
-    card('☰ Menú', '#8d99ae', 'Cambiar de modo o de isla, o jugar con amigos.', selLine(), function () { showTitle(); });
+    if (!SPLIT) card('☰ Menú', '#8d99ae', 'Cambiar de modo o de isla, o jugar con amigos.', selLine(), function () { showTitle(); });
   }
   function quitRun() {
     capCommit();
@@ -4175,7 +4330,7 @@ body.playing .pwb { display: flex; }
     }
     showTitle();
   }
-  loadSel(); showTitle();
+  loadSel(); if (SPLIT) splitBegin(); else showTitle();
 
 
   /* Música original generada con WebAudio (sin archivos) */
@@ -4377,6 +4532,7 @@ body.playing .pwb { display: flex; }
       isOn: function () { return on; }
     };
   })();
+  if (SPLIT === 2) Music.start = function () { Music.unlock(); };   // la música suena solo en la mitad del jugador 1
   setInterval(function () { Music.setLevel(state === 'play' ? 1 : state === 'reward' || state === 'shop' ? 0.45 : state === 'pause' || document.hidden ? 0 : 0.3); }, 250);
   document.addEventListener('pointerdown', function () { Music.unlock(); }, { once: true });
   $('mute').addEventListener('click', function () { var o = Music.toggle(); $('mute').style.opacity = o ? 1 : 0.5; $('mute').textContent = o ? '♪' : '✕'; });
@@ -4438,6 +4594,7 @@ body.playing .pwb { display: flex; }
     bank = Math.min(400, Math.floor(gold / 2)); saveBank();
     var gxp = Math.round(runXp), gac = runMat.acero, gam = runMat.ambar, gfo = forjaRunN(); capCommit();
     showFruits(nb ? '¡Nuevo récord!' : 'La isla ha caído', resumenFinal() + ' Perdiste la mitad del botín y guardaste ' + bank + ' doblones para la próxima travesía. Ganaste ' + gxp + ' XP, ' + gac + ' acero y ' + gam + ' ámbar' + (gfo ? ' (más ' + gfo + ' materiales de forja)' : '') + '.');
+    if (SPLIT) splitOver();
   }
   function pauseGame() {
     if (state !== 'play') return;
