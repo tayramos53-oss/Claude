@@ -145,6 +145,25 @@ body.playing .pwb { display: flex; }
   body:not(.playing) .abil { display: none; }
   body:not(.playing) .help { display: none; }
 }
+/* juntos: dos jugadores en el mismo celular (Jugador 1 a la izquierda, Jugador 2 a la derecha) */
+.abil .abgap, .abil .cab { display: none; }
+body.coop.playing .abil .cab { display: flex; outline: 2px solid #ff9a3a; outline-offset: -3px; }
+body.coop.playing .abil .abgap { display: none; }
+body.coop.playing #a0, body.coop.playing #a1, body.coop.playing #a2, body.coop.playing #a3, body.coop.playing #a4, body.coop.playing #a5 { outline: 2px solid #4aa3ff; outline-offset: -3px; }
+body.coop.playing .abil button { min-height: 0; height: 52px; padding: 3px 1px; gap: 2px; }
+body.coop.playing .abil button span { font-size: .6rem; line-height: 1.1; }
+body.coop.playing .abil button .ai { width: 20px; height: 20px; }
+body.coop.playing .stage { width: min(100%, calc((100svh - 250px) * var(--sa, 0.642857))); }
+body.coop.playing .pwb { right: auto; left: 8px; bottom: 118px; align-items: flex-start; }
+body.coop.playing .pwb button .nm { right: auto; left: 64px; }
+@media (orientation: landscape) and (max-height: 700px) {
+  body.coop.playing .abil { grid-template-columns: repeat(6, minmax(0, 1fr)) 10px repeat(3, minmax(0, 1fr)); }
+  body.coop.playing .abil .abgap { display: block; grid-column: auto; height: auto; margin-top: 0; }
+  body.coop.playing .stage { width: 100%; }
+  body.coop.playing .abil button { min-height: 54px; height: auto; padding: 4px 2px; }
+  body.coop.playing .abil button span { font-size: .62rem; }
+  body.coop.playing .abil button .ai { width: 22px; height: 22px; }
+}
 /* pantalla dividida: cada mitad es una partida completa dentro de un marco */
 body.split { padding: 0; display: block; overflow: hidden; overscroll-behavior: none; }
 body.split .game { max-width: none; width: 100%; height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 3px; padding: 3px 4px 4px; box-sizing: border-box; }
@@ -214,6 +233,10 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     <button type="button" id="a3"><i class="ai" id="i3"></i><span id="t3"></span></button>
     <button type="button" id="a4" class="locked"><i class="ai" id="i4"></i><span id="t4"></span></button>
     <button type="button" id="a5" class="locked"><i class="ai" id="i5"></i><span id="t5"></span></button>
+    <i class="abgap" aria-hidden="true"></i>
+    <button type="button" id="c0" class="cab"><i class="ai" id="ci0"></i><span id="ct0"></span></button>
+    <button type="button" id="c1" class="cab"><i class="ai" id="ci1"></i><span id="ct1"></span></button>
+    <button type="button" id="c2" class="cab"><i class="ai" id="ci2"></i><span id="ct2"></span></button>
   </div>
   <p class="help">Joystick abajo a la izquierda (o toca en cualquier parte y arrastra). Teclado: flechas o WASD y teclas 1 a 5. Cada nivel superado te da una recompensa y abre la tienda. Toca la pantalla para saltar una animación.</p>
   <p class="help credits">Música del despertar de Sol: «Heroic Age» de Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>). Licencia Creative Commons Atribución 3.0 (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">creativecommons.org/licenses/by/3.0</a>).</p>
@@ -529,7 +552,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   };
   var MODE_IDS = ['aventura', 'super', 'jefes', 'practica'];
   var mode = 'aventura', curIsle = 'templo', mud = [], PY = 450, SX = 380, SY = 560, AR = 1, DEC = { trees: [], falls: [], cherries: [] };
-  function bestKeyOf(m) { return m === 'aventura' ? 'isla-frutas-best' : 'isla-frutas-best-' + m; }
+  function bestKeyOf(m) { var k = m === 'aventura' ? 'isla-frutas-best' : 'isla-frutas-best-' + m; return coopSel ? k.replace('isla-frutas-', 'isla-frutas-eq-') : k; }
   function bestOf(m) { try { return parseInt(localStorage.getItem(bestKeyOf(m)) || '0', 10) || 0; } catch (e) { return 0; } }
   function loadBest() { best = bestOf(mode); }
   function saveBest() { try { localStorage.setItem(bestKeyOf(mode), String(best)); } catch (e) {} }
@@ -1101,7 +1124,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
 
   // ---- lanzar el poder equipado (slot 0 = espada, 1 = estilo)
   function usePw(slot) {
-    if (state !== 'play' || cine) return;
+    if (state !== 'play' || cine || hero.down) return;
     var P = slot ? eqSt() : eqSw();
     if (!P || pwCd[slot] > 0) return;
     if (P.can && !P.can()) return;
@@ -1921,6 +1944,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         bolt(s.x, s.y - 280, s.x, s.y, 0.3); ring(s.x, s.y, 8, s.r * 1.4, 0.35, '#fff6a0', 6); burst(s.x, s.y, '#fff6a0', 14);
         shake = Math.max(shake, 5); flash = Math.max(flash, 0.25); if (Sfx.zap) Sfx.zap();
         if (Math.hypot(hero.x - s.x, hero.y - s.y) < s.r + 8 && hero.bal <= 0) hurtHero(1);
+        if (COOP && coNear(s.x, s.y, s.r + 8)) coHurt(1);
         en.forEach(function (e) {
           if (e.dead || e.ship) return;
           var dd = Math.hypot(e.x - s.x, e.y - s.y);
@@ -2498,6 +2522,440 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     location.href = base + '#dividida:' + md + ':' + is; location.reload();
   }
 
+  /*CO-BEGIN*/
+  // ====== Juntos: dos jugadores en la misma isla (en el mismo celular) ======
+  // El Jugador 1 usa todo el juego de siempre. El Jugador 2 (el compañero, "co") tiene su propio joystick,
+  // su fruta, un ataque automático y 3 habilidades sencillas. Los enemigos van tras el más cercano de los dos.
+  var COOP = false, coopSel = false, coPend = null, co = null, coQ = [], coStrs = ['', '', ''], coIco = ['', '', ''];
+  var joy2 = { on: false, id: null, bx: 0, by: 0, dx: 0, dy: 0 };
+  var CO_COL = '#ff9a3a', P1_COL = '#4aa3ff', J2R = 46;
+  var CO_AB = {
+    resorte: [
+      { nm: 'Puño colosal', cd: 6, f: 'cone', rng: 135, dm: 3.2, st: 0.5 },
+      { nm: 'Tormenta de espirales', cd: 10, f: 'nova', r: 100, dm: 2.2, st: 0.7, rep: 2 },
+      { nm: 'Serpiente de goma', cd: 14, f: 'beam', len: 230, dm: 3.6, st: 0.4 }
+    ],
+    rayo: [
+      { nm: 'Dragón de rayo', cd: 5, f: 'chain', cnt: 3, dm: 3 },
+      { nm: 'Destello relámpago', cd: 10, f: 'nova', r: 115, dm: 2, st: 1.1 },
+      { nm: 'Tormenta de voltaje', cd: 16, f: 'storm', t: 3.5, dm: 2.4 }
+    ],
+    sismo: [
+      { nm: 'Puño sísmico', cd: 6, f: 'nova', r: 88, dm: 4, st: 0.5 },
+      { nm: 'Agujero negro', cd: 11, f: 'well', r: 85, t: 4 },
+      { nm: 'Tsunami de oscuridad', cd: 17, f: 'nova', r: 175, dm: 3.4, st: 1.2 }
+    ],
+    llama: [
+      { nm: 'Puño de fuego', cd: 4, f: 'cone', rng: 115, dm: 3, burn: 2.2 },
+      { nm: 'Lluvia de brasas', cd: 10, f: 'rain', cnt: 5 },
+      { nm: 'Gran sol de fuego', cd: 16, f: 'zone', k: 'fire', r: 110, t: 5 }
+    ],
+    hielo: [
+      { nm: 'Lanzas de hielo', cd: 4, f: 'freezeN', cnt: 4, dm: 1.6, t: 1.6 },
+      { nm: 'Piso congelado', cd: 10, f: 'zone', k: 'frost', r: 88, t: 4 },
+      { nm: 'Avalancha', cd: 17, f: 'freezeAll', r: 175, dm: 2, t: 2.4 }
+    ],
+    domo: [
+      { nm: 'Dominio de masa', cd: 12, f: 'well', r: 92, t: 4, self: true },
+      { nm: 'Cerbero de masa', cd: 9, f: 'cone', rng: 125, dm: 3.4, st: 0.3, rep: 2 },
+      { nm: 'Espejos del mañana', cd: 15, f: 'shield', t: 3.2, r: 90 }
+    ],
+    luz: [
+      { nm: 'Rayo láser', cd: 4, f: 'beam', len: 270, dm: 3.6, st: 0.2 },
+      { nm: 'Lluvia de fotones', cd: 10, f: 'rain', cnt: 6 },
+      { nm: 'Espejo de luz', cd: 14, f: 'heal', amt: 28, t: 1.5, r: 140 }
+    ],
+    sol: [
+      { nm: 'Puño gigante', cd: 7, f: 'cone', rng: 145, dm: 4.6, st: 0.5 },
+      { nm: 'Rayo atrapado', cd: 10, f: 'chain', cnt: 4, dm: 2.8, cdb: 3 },
+      { nm: 'Ráfaga de puños gigantes', cd: 16, f: 'cone', rng: 140, dm: 3.2, st: 0.3, rep: 3 }
+    ],
+    alma: [
+      { nm: 'Sol Viviente', cd: 7, f: 'nova', r: 95, dm: 3, heal: 12 },
+      { nm: 'Nube Tormenta', cd: 11, f: 'zone', k: 'volt', r: 105, t: 5 },
+      { nm: 'Sable Emperatriz', cd: 14, f: 'cone', rng: 155, dm: 5.2, st: 0.4, healT: 18 }
+    ]
+  };
+  function coMk(fr) {
+    return { x: Math.min(WW - 60, hero.x + 38), y: hero.y, hp: maxhp, inv: 1, bal: 0, boost: 0, fx: 0, fy: -1, air: 0, vx: 0, vy: 0, dbf: 0, strikeT: 0,
+      fruit: fr, cd: [2, 3, 5], atkT: 0.3, down: false, revT: 0, aa: 0, ang: 0, storm: 0, stormDm: 0 };
+  }
+  function coStart(fr) {
+    COOP = true; co = coMk(fr); coQ = []; coStrs = ['', '', '']; coIco = ['', '', ''];
+    joy2.on = false; joy2.dx = 0; joy2.dy = 0;
+    document.body.classList.add('coop'); applyView(); coUi();
+  }
+  function coStop() {
+    COOP = false; co = null; coQ = []; joy2.on = false; joy2.dx = 0; joy2.dy = 0;
+    document.body.classList.remove('coop');
+  }
+  function coMid() {
+    if (COOP && co && !co.down && !hero.down) return { x: (hero.x + co.x) / 2, y: (hero.y + co.y) / 2 };
+    if (COOP && co && !co.down) return { x: co.x, y: co.y };
+    return { x: hero.x, y: hero.y };
+  }
+  function coCam() {
+    var m = coMid();
+    cam.x = Math.max(0, Math.min(WW - W, m.x - W / 2)); cam.y = Math.max(0, Math.min(WH - H, m.y - H / 2));
+  }
+  // los dos se quedan siempre dentro de la misma pantalla: el que se aleja de más choca con el borde
+  function coTether(p, q) {
+    if (!co || co.down || hero.down) return;
+    var tx = Math.max(130, W - 90), ty = Math.max(110, H - 100);
+    p.x = Math.max(q.x - tx, Math.min(q.x + tx, p.x)); p.y = Math.max(q.y - ty, Math.min(q.y + ty, p.y));
+  }
+  // a quién persigue (o apunta) un enemigo: al jugador en pie que tenga más cerca
+  function coTarget(e) {
+    if (!co || co.down) return hero;
+    if (hero.down) return co;
+    return Math.hypot(co.x - e.x, co.y - e.y) < Math.hypot(hero.x - e.x, hero.y - e.y) ? co : hero;
+  }
+  function coMapY() { return LAND_MQ && LAND_MQ.matches ? 68 : 30; }
+  function coNear(x, y, r) { return !!(co && !co.down && Math.hypot(co.x - x, co.y - y) < r); }
+  function coDrop(dr) {
+    if (!co || co.down) return hero;
+    if (hero.down) return co;
+    return Math.hypot(co.x - dr.x, co.y - dr.y) < Math.hypot(hero.x - dr.x, hero.y - dr.y) ? co : hero;
+  }
+  function coAim(c, maxD) {
+    var b = null, bd = maxD || 260;
+    en.forEach(function (e) { if (e.dead) return; var d = Math.hypot(e.x - c.x, e.y - c.y); if (d < bd) { bd = d; b = e; } });
+    if (b) { var d0 = bd || 1; return { x: (b.x - c.x) / d0, y: (b.y - c.y) / d0, t: b }; }
+    var l = Math.hypot(c.fx || 0, c.fy || 0) || 1;
+    return { x: (c.fx || 0) / l, y: (c.fy || 1) / l, t: null };
+  }
+  function coHit(e, dmg, kdx, kdy, stun, basic) {
+    if (e.dead) return;
+    if (basic && e.type === 'shield' && e.dirx !== undefined && !mastery.arm) {
+      var hdl = Math.hypot(kdx, kdy) || 1;
+      if ((-kdx / hdl) * e.dirx + (-kdy / hdl) * e.diry > 0.5) { e.flash = 0.05; burst(e.x + e.dirx * 14, e.y + e.diry * 14, '#cfd8e3', 3); return; }
+    }
+    var amt = dmg * (basic ? 1 : 2 * (1 + 0.25 * fruitLv)) * blessDm * (frenzyT > 0 ? 1.25 : 1);
+    e.hp -= amt; stats.dmg += amt; e.flash = 0.12;
+    impact(e, amt, kdx, kdy);
+    if (!e.ship) {
+      var d = Math.hypot(kdx, kdy) || 1, kb = e.type === 'boss' ? 40 : e.type === 'tank' ? 55 : 150;
+      e.kx += kdx / d * kb; e.ky += kdy / d * kb;
+      if (stun && e.type !== 'boss') e.stun = Math.max(e.stun, stun);
+    }
+    if (e.hp <= 0) killE(e);
+  }
+  function coHurt(d) {
+    var c = co;
+    if (!c || c.down || c.inv > 0 || state !== 'play' || mode === 'practica') return;
+    if (hakiLv > 0 && Math.random() < 0.1 + hakiLv * 0.004) { c.inv = 0.5; burst(c.x, c.y, '#9aa6b5', 8); pops.push({ x: c.x, y: c.y - 30, t: 0.9, text: '¡Esquivado!' }); return; }
+    c.hp -= d * 8 * (form ? 0.5 : 1); c.inv = 1; shake = Math.max(shake, 6); burst(c.x, c.y, '#ff7a5c', 10);
+    if (c.hp <= 0) coDown();
+  }
+  function coDown() {
+    var c = co; if (!c || c.down) return;
+    c.hp = 0; c.down = true; c.revT = 0; c.vx = 0; c.vy = 0; c.storm = 0;
+    burst(c.x, c.y, CO_COL, 14); ring(c.x, c.y, 8, 50, 0.4, CO_COL, 5);
+    pops.push({ x: c.x, y: c.y - 34, t: 1.4, text: 'Jugador 2 caído' });
+    if (hero.down) gameOver();
+  }
+  // si el Jugador 1 cae y el otro sigue en pie, no se acaba la partida: queda caído hasta que lo revivan
+  function coGate() {
+    if (!COOP || !co || state !== 'play') return false;
+    if (hero.hp > 0 && !hero.down) return false;
+    if (!hero.down) {
+      hero.down = true; hero.hp = 0; hero.vx = 0; hero.vy = 0;
+      burst(hero.x, hero.y, P1_COL, 14); ring(hero.x, hero.y, 8, 50, 0.4, P1_COL, 5);
+      pops.push({ x: hero.x, y: hero.y - 34, t: 1.4, text: 'Jugador 1 caído' });
+      hud();
+    }
+    return !co.down;
+  }
+  function coRevive(p) {
+    p.down = false; p.hp = Math.max(1, Math.round(maxhp * 0.5)); p.inv = 2; if (p === co) co.revT = 0; else if (co) co.revT = 0;
+    ring(p.x, p.y, 8, 70, 0.5, '#7dff9a', 6); burst(p.x, p.y, '#7dff9a', 16);
+    pops.push({ x: p.x, y: p.y - 34, t: 1.3, text: '¡De pie!' }); hud();
+  }
+  function coHeal(p, n) {
+    if (!p || p.down) return;
+    p.hp = Math.min(maxhp, p.hp + n); hud();
+  }
+  function coHealTeam(n) {
+    [hero, co].forEach(function (p) { if (p && !p.down) { coHeal(p, n); ring(p.x, p.y, 6, 44, 0.4, '#7dff9a', 4); pops.push({ x: p.x, y: p.y - 30, t: 0.9, text: '+' + n }); } });
+  }
+  function coShield(t) {
+    [hero, co].forEach(function (p) { if (p && !p.down) p.inv = Math.max(p.inv, t); });
+  }
+  function coWaveEnd() {
+    if (!co) return;
+    if (!co.down) co.hp = Math.min(maxhp, co.hp + 10);
+    if (hero.down && !co.down) coRevive(hero);
+    else if (co.down && !hero.down) coRevive(co);
+  }
+  // ---- Habilidades del compañero
+  function coUse(i) {
+    if (!COOP || !co || co.down || state !== 'play' || cine) return;
+    var a = CO_AB[co.fruit][i];
+    if (!a || co.cd[i] > 0) return;
+    co.cd[i] = a.cd * (1 - 0.1 * refLv);
+    coCast(a, i); coUi();
+  }
+  function coCast(a, i) {
+    var c = co, fr = c.fruit, col = FR[fr].color, ai = coAim(c, 300), k, tgs;
+    var s0 = hero; hero = c;
+    try { castFx(fr, i, c.x, c.y, { x: ai.x, y: ai.y }, ai.t ? { x: ai.t.x, y: ai.t.y } : null); } catch (x) {}
+    hero = s0;
+    c.aa = 0.3; c.ang = Math.atan2(ai.y, ai.x); c.fx = ai.x; c.fy = ai.y;
+    var tx = ai.t ? ai.t.x : c.x + ai.x * 120, ty = ai.t ? ai.t.y : c.y + ai.y * 120;
+    if (a.f === 'cone') coCone(c, a, ai, col);
+    else if (a.f === 'nova') coNova(c, a, col);
+    else if (a.f === 'beam') coBeam(c, a, ai, col);
+    else if (a.f === 'chain') coChain(c, a, col);
+    else if (a.f === 'storm') { c.storm = a.t; c.stormDm = a.dm; c.strikeT = 0; ring(c.x, c.y, 8, 60, 0.4, col, 5); }
+    else if (a.f === 'well') { var wx = a.self ? c.x : tx, wy = a.self ? c.y : ty; wells.push({ x: wx, y: wy, r: a.r, t: a.t, tick: 0.5 }); ring(wx, wy, 8, a.r, 0.4, col, 6); }
+    else if (a.f === 'rain') {
+      tgs = en.filter(function (e) { return !e.dead; });
+      for (k = 0; k < a.cnt; k++) {
+        var pt = tgs.length ? tgs[Math.floor(Math.random() * tgs.length)] : { x: c.x + rnd(-120, 120), y: c.y + rnd(-120, 120) };
+        shells.push({ x: pt.x + rnd(-8, 8), y: pt.y + rnd(-8, 8), t: 0.7 + k * 0.15, r: 44 });
+      }
+    }
+    else if (a.f === 'zone') { zones.push({ k: a.k, x: tx, y: ty, r: a.r, t: a.t, tick: 0 }); ring(tx, ty, 8, a.r, 0.4, col, 6); burst(tx, ty, col, 12); }
+    else if (a.f === 'freezeN') {
+      tgs = coNearList(c, 320).slice(0, a.cnt);
+      tgs.forEach(function (e) {
+        fx.push({ k: 'line', x0: c.x, y0: c.y, x1: e.x, y1: e.y, t: 0.25, max: 0.25, c: col, w: 5 });
+        freeze(e, a.t); coHit(e, a.dm, e.x - c.x, e.y - c.y, 0); burst(e.x, e.y, '#e6fbff', 8);
+      });
+    }
+    else if (a.f === 'freezeAll') {
+      en.forEach(function (e) { if (!e.dead && Math.hypot(e.x - c.x, e.y - c.y) < a.r + e.r) { freeze(e, a.t); coHit(e, a.dm, e.x - c.x, e.y - c.y, 0); } });
+      ring(c.x, c.y, 8, a.r, 0.5, col, 8); ring(c.x, c.y, 4, a.r * 0.6, 0.4, '#ffffff', 4); burst(c.x, c.y, '#e6fbff', 18);
+    }
+    else if (a.f === 'shield') { coShield(a.t); ring(c.x, c.y, 8, a.r, 0.5, col, 6); burst(c.x, c.y, col, 14); }
+    else if (a.f === 'heal') { coHealTeam(a.amt); coShield(a.t || 0); ring(c.x, c.y, 8, a.r, 0.5, col, 7); burst(c.x, c.y, col, 16); }
+    if (a.heal) coHeal(c, a.heal);
+    if (a.healT) coHealTeam(a.healT);
+    if (a.cdb) { for (k = 0; k < 3; k++) c.cd[k] = Math.max(0, c.cd[k] - a.cdb); }
+    if (a.rep > 1) {
+      for (k = 1; k < a.rep; k++) (function (kk) {
+        coQ.push({ t: 0.2 * kk, f: function () { if (c.down) return; var ai2 = coAim(c, 300); if (a.f === 'cone') coCone(c, a, ai2, col); else coNova(c, a, col); } });
+      })(k);
+    }
+  }
+  function coNearList(c, r) {
+    var l = en.filter(function (e) { return !e.dead && !e.ship && Math.hypot(e.x - c.x, e.y - c.y) < r; });
+    l.sort(function (p, q) { return Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y); });
+    return l;
+  }
+  function coCone(c, a, ai, col) {
+    var rng = a.rng, a0 = Math.atan2(ai.y, ai.x);
+    en.forEach(function (e) {
+      if (e.dead) return;
+      var dx = e.x - c.x, dy = e.y - c.y, d = Math.hypot(dx, dy);
+      if (d > rng + e.r) return;
+      var df = Math.atan2(dy, dx) - a0; df = Math.atan2(Math.sin(df), Math.cos(df));
+      if (Math.abs(df) > 1.0 && d > 24) return;
+      coHit(e, a.dm, dx, dy, a.st || 0);
+      if (a.burn && !e.dead) { e.burn = Math.max(e.burn || 0, a.burn); e.bt = 0.5; }
+    });
+    var mx = c.x + ai.x * rng * 0.55, my = c.y + ai.y * rng * 0.55;
+    ring(mx, my, 6, rng * 0.5, 0.28, col, 7); burst(mx, my, col, 10);
+    fx.push({ k: 'slash', x: c.x + ai.x * 26, y: c.y + ai.y * 26, t: 0.18, max: 0.18, c: col });
+    shake = Math.max(shake, 3);
+  }
+  function coNova(c, a, col) {
+    en.forEach(function (e) { if (!e.dead && Math.hypot(e.x - c.x, e.y - c.y) < a.r + e.r) coHit(e, a.dm, e.x - c.x, e.y - c.y, a.st || 0); });
+    ring(c.x, c.y, 8, a.r, 0.35, col, 7); ring(c.x, c.y, 4, a.r * 0.6, 0.3, '#ffffff', 4); burst(c.x, c.y, col, 16); shake = Math.max(shake, 5);
+  }
+  function coBeam(c, a, ai, col) {
+    var x1 = c.x + ai.x * a.len, y1 = c.y + ai.y * a.len;
+    en.forEach(function (e) { if (!e.dead && segDist(e.x, e.y, c.x, c.y, x1, y1) < 16 + e.r) coHit(e, a.dm, ai.x, ai.y, a.st || 0.2); });
+    fx.push({ k: 'line', x0: c.x, y0: c.y, x1: x1, y1: y1, t: 0.35, max: 0.35, c: col, w: 10 });
+    fx.push({ k: 'line', x0: c.x, y0: c.y, x1: x1, y1: y1, t: 0.3, max: 0.3, c: '#ffffff', w: 4 });
+    burst(x1, y1, col, 10);
+  }
+  function coChain(c, a, col) {
+    var list = coNearList(c, 300), px = c.x, py = c.y;
+    list.slice(0, a.cnt).forEach(function (e) {
+      bolt(px, py, e.x, e.y, 0.3); ring(e.x, e.y, 4, 28, 0.25, col, 3);
+      coHit(e, a.dm, e.x - px, e.y - py, 0.2); px = e.x; py = e.y;
+    });
+    if (!list.length) bolt(c.x, c.y, c.x + c.fx * 90, c.y + c.fy * 90, 0.25);
+  }
+  // ---- Cada cuadro: movimiento, ataque automático, habilidades en curso y revivir
+  function coUpdate(dt) {
+    var c = co, i;
+    if (!c) return;
+    for (i = 0; i < 3; i++) if (c.cd[i] > 0) c.cd[i] -= dt * ((evt && evt.k === 'recarga' ? 2 : 1) * (mode === 'practica' ? 2 : 1));
+    if (c.inv > 0) c.inv -= dt; if (c.dbf > 0) c.dbf -= dt; if (c.boost > 0) c.boost -= dt; if (c.aa > 0) c.aa -= dt;
+    for (i = coQ.length - 1; i >= 0; i--) { coQ[i].t -= dt; if (coQ[i].t <= 0) { var q = coQ.splice(i, 1)[0]; try { q.f(); } catch (x) {} } }
+    // revivir: el que está en pie se queda junto al caído unos segundos
+    if ((hero.down && !c.down) || (c.down && !hero.down)) {
+      if (Math.hypot(hero.x - c.x, hero.y - c.y) < 54) {
+        c.revT += dt;
+        if (c.revT >= 2.5) coRevive(hero.down ? hero : c);
+      } else c.revT = Math.max(0, c.revT - dt);
+    } else c.revT = 0;
+    if (c.down) { c.vx = 0; c.vy = 0; return; }
+    var mx = 0, my = 0;
+    if (joy2.on && Math.hypot(joy2.dx, joy2.dy) > 0.12) { mx = joy2.dx; my = joy2.dy; }
+    var sp = (150 + (c.boost > 0 ? 60 : 0)) * (c.fruit === 'rayo' ? 1.2 : 1) * (c.dbf > 0 ? 0.6 : 1) * (state === 'play' && mud.length && inMudAt(c.x, c.y, 0) ? 0.55 : 1) * (frenzyT > 0 ? 1.15 : 1), ml = Math.hypot(mx, my);
+    var tvx = 0, tvy = 0;
+    if (ml > 0.05) { var mag = Math.min(1, ml); tvx = mx / ml * sp * mag; tvy = my / ml * sp * mag; c.fx = mx / ml; c.fy = my / ml; }
+    var hr = biome === 1 ? 3 : 14;
+    c.vx += (tvx - c.vx) * Math.min(1, dt * hr); c.vy += (tvy - c.vy) * Math.min(1, dt * hr);
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    c.x = Math.max(38, Math.min(WW - 38, c.x)); c.y = Math.max(64, Math.min(WH - 48, c.y));
+    coTether(c, hero);
+    // ataque básico automático
+    c.atkT -= dt;
+    if (c.atkT <= 0) {
+      var any = false, dmgB = 1 + 0.3 * hakiLv, rng = 48 + 2 * hakiLv, tg = null, td = 1e9;
+      en.forEach(function (e) {
+        if (e.dead) return;
+        var dd = Math.hypot(e.x - c.x, e.y - c.y);
+        if (dd < rng + e.r) { coHit(e, dmgB, e.x - c.x, e.y - c.y, 0, true); any = true; if (dd < td) { td = dd; tg = e; } }
+      });
+      if (any) {
+        c.atkT = 0.5;
+        var col = FR[c.fruit].color;
+        if (tg) {
+          fx.push({ k: 'm1', s: c.fruit, x0: c.x, y0: c.y, x1: tg.x, y1: tg.y, t: 0.42, max: 0.42, sd: 1 + Math.random() * 9 });
+          c.aa = 0.25; c.ang = Math.atan2(tg.y - c.y, tg.x - c.x); burst(tg.x, tg.y, col, 5);
+        }
+        fx.push({ k: 'slash', x: c.x + c.fx * 20, y: c.y + c.fy * 20, t: 0.15, max: 0.15, c: col });
+      } else c.atkT = 0.1;
+    }
+    // tormenta de voltaje en curso
+    if (c.storm > 0) {
+      c.storm -= dt; c.strikeT -= dt;
+      if (c.strikeT <= 0) {
+        c.strikeT = 0.25;
+        var al = en.filter(function (e) { return !e.dead && Math.hypot(e.x - c.x, e.y - c.y) < 420; }), sx, sy;
+        if (al.length) { var tt = al[Math.floor(Math.random() * al.length)]; sx = tt.x; sy = tt.y; } else { sx = c.x + rnd(-120, 120); sy = c.y + rnd(-90, 90); }
+        bolt(sx + rnd(-20, 20), sy - 260, sx, sy, 0.3); ring(sx, sy, 4, 34, 0.2, '#c8f2ff', 3);
+        en.forEach(function (e) { if (!e.dead && Math.hypot(e.x - sx, e.y - sy) < 34 + e.r) coHit(e, c.stormDm, e.x - sx, e.y - sy, 0.3); });
+      }
+    }
+  }
+  // ---- Botones del compañero
+  function coUi() {
+    if (!COOP || !co) return;
+    for (var i = 0; i < 3; i++) {
+      var a = CO_AB[co.fruit][i], cdi = Math.max(0, co.cd[i]), btn = $('c' + i);
+      var s = a.nm + (cdi > 0 && !co.down ? ' · ' + Math.ceil(cdi) + 's' : '');
+      var ik = co.fruit + i;
+      if (ik !== coIco[i]) { coIco[i] = ik; $('ci' + i).innerHTML = abIconSvg(ik); btn.style.setProperty('--pc', FR[co.fruit].color); }
+      if (s !== coStrs[i]) { coStrs[i] = s; $('ct' + i).textContent = s; }
+      btn.classList.toggle('ready', cdi <= 0 && !co.down); btn.classList.toggle('locked', co.down);
+      btn.style.setProperty('--ready', co.down ? '0' : (cdi > 0 ? 1 - cdi / (a.cd * (1 - 0.1 * refLv)) : 1).toFixed(2));
+    }
+  }
+  [0, 1, 2].forEach(function (i) { $('c' + i).addEventListener('pointerdown', function (e) { e.preventDefault(); coUse(i); }); });
+  // ---- Joystick del compañero (mitad derecha de la pantalla)
+  function coJoyDown(e, p) {
+    if (joy2.on) return;
+    var jx = W - 62, jy = H - 72, fixed = Math.hypot(p.x - jx, p.y - jy) < 80;
+    joy2.on = true; joy2.id = e.pointerId; joy2.bx = fixed ? jx : p.x; joy2.by = fixed ? jy : p.y; joy2.dx = 0; joy2.dy = 0;
+    if (fixed) coSetJoy(p);
+    try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  }
+  function coSetJoy(p) {
+    var dx = p.x - joy2.bx, dy = p.y - joy2.by, d = Math.hypot(dx, dy);
+    if (d > J2R) { dx = dx / d * J2R; dy = dy / d * J2R; }
+    joy2.dx = dx / J2R; joy2.dy = dy / J2R;
+  }
+  // ---- Dibujo
+  function drawCo() {
+    var c = co; if (!c) return;
+    if (c.down) { coDrawDown(c, CO_COL, 'J2'); return; }
+    var t = performance.now() / 1000, col = FR[c.fruit].color, i;
+    ctx.save(); ctx.translate(c.x, c.y);
+    if (c.inv > 0 && Math.floor(c.inv * 10) % 2 === 0) ctx.globalAlpha = 0.45;
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, 12, 12, 5, 0, 0, 7); ctx.fill();
+    for (i = 0; i < 2; i++) {
+      var oa = t * 2 + i * 3.1416, ox = Math.cos(oa) * 25, oy = Math.sin(oa) * 9 - 4;
+      ctx.fillStyle = col; ctx.strokeStyle = 'rgba(20,20,30,.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(ox, oy, 5, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(ox - 1.5, oy - 1.5, 1.6, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#b8431f'; ctx.beginPath(); ctx.arc(0, 2, 12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e8c07a'; ctx.beginPath(); ctx.arc(0, -8, 8, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffb02e'; ctx.fillRect(-9, -13, 18, 5); ctx.fillRect(7, -13, 8, 3);
+    var efx = c.fx;
+    ctx.fillStyle = '#222'; ctx.fillRect(-4 + efx * 2, -9, 2, 2.5); ctx.fillRect(2 + efx * 2, -9, 2, 2.5);
+    // puños
+    var mv = Math.min(1, Math.hypot(c.vx, c.vy) / 150), sw = Math.sin(t * 10) * 4 * mv;
+    ctx.fillStyle = '#e8c07a'; ctx.strokeStyle = '#7a4a1a'; ctx.lineWidth = 1.4;
+    [-1, 1].forEach(function (sd, k) {
+      var fx0 = sd * 13, fy0 = 5 + (k ? sw : -sw);
+      if (c.aa > 0 && k === 1) { var ap = Math.sin((1 - c.aa / 0.3) * Math.PI); fx0 += Math.cos(c.ang) * 22 * ap; fy0 += Math.sin(c.ang) * 22 * ap; }
+      ctx.beginPath(); ctx.arc(fx0, fy0, 4, 0, 7); ctx.fill(); ctx.stroke();
+    });
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.stroke();
+    if (hakiLv > 0) { ctx.strokeStyle = '#11141b'; ctx.lineWidth = 1 + hakiLv * 0.4; ctx.globalAlpha = 0.35 + hakiLv * 0.04; ctx.beginPath(); ctx.arc(0, 0, 22 + hakiLv * 0.8, 0, 7); ctx.stroke(); }
+    ctx.restore();
+    coTag(c, CO_COL, 'J2');
+  }
+  function coTag(p, col, lb) {
+    ctx.save(); ctx.translate(p.x, p.y - 30);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(4, 2); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col; rr(-10, -10, 20, 12, 5); ctx.fill();
+    ctx.fillStyle = '#0b1a24'; ctx.font = '800 9px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lb, 0, -4);
+    if (!p.down) {
+      var hf = Math.max(0, Math.min(1, p.hp / maxhp));
+      ctx.fillStyle = 'rgba(8,28,42,.75)'; ctx.fillRect(-16, -17, 32, 5);
+      ctx.fillStyle = hf > 0.35 ? '#5ad07a' : '#e0443c'; ctx.fillRect(-15, -16, 30 * hf, 3);
+    }
+    ctx.restore();
+  }
+  function coDrawDown(p, col, lb) {
+    var t = performance.now() / 1000;
+    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(0, 8, 15, 6, 0, 0, 7); ctx.fill();
+    ctx.rotate(1.45); ctx.fillStyle = '#7c8794'; ctx.beginPath(); ctx.arc(0, 2, 11, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b9b3a6'; ctx.beginPath(); ctx.arc(0, -8, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = col; ctx.fillRect(-8, -12, 16, 4);
+    ctx.rotate(-1.45);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = '#e8f4ff'; ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Z', 10, -14 - (t * 8 % 8)); ctx.fillText('z', 17, -22 - (t * 8 % 8));
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(0, 0, 20, 0, 7); ctx.stroke();
+    var pr = co ? Math.min(1, co.revT / 2.5) : 0;
+    ctx.globalAlpha = 0.95; ctx.strokeStyle = '#7dff9a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, 27, -Math.PI / 2, -Math.PI / 2 + pr * Math.PI * 2); ctx.stroke();
+    if (pr <= 0) { ctx.globalAlpha = 0.8 + 0.2 * Math.sin(t * 5); ctx.fillStyle = '#7dff9a'; ctx.font = '800 10px Nunito, sans-serif'; ctx.fillText('¡Ayúdalo!', 0, -34); }
+    ctx.restore();
+    coTag(p, col, lb);
+  }
+  function coHud() {
+    var land = !!(LAND_MQ && LAND_MQ.matches), y = land ? 44 : 6, bw = 78;
+    [[co, W - 8 - (bw + 26), 'J2', CO_COL]].forEach(function (q) {
+      var p = q[0], x = q[1];
+      if (!p) return;
+      ctx.save();
+      ctx.globalAlpha = 0.88; ctx.fillStyle = 'rgba(8,28,42,.66)'; rr(x, y, bw + 26, 18, 8); ctx.fill();
+      ctx.fillStyle = q[3]; ctx.font = '800 10px Nunito, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(q[2], x + 6, y + 9);
+      ctx.fillStyle = '#3a1a1a'; ctx.fillRect(x + 24, y + 5, bw - 2, 8);
+      var f = Math.max(0, Math.min(1, p.hp / maxhp));
+      ctx.fillStyle = p.down ? '#8d99ae' : f > 0.35 ? '#5ad07a' : '#e0443c'; ctx.fillRect(x + 24, y + 5, (bw - 2) * f, 8);
+      if (p.down) { ctx.fillStyle = '#fff'; ctx.font = '800 8px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('caído', x + 24 + (bw - 2) / 2, y + 9.5); }
+      ctx.restore();
+    });
+  }
+  function drawJoy2() {
+    var bx = joy2.on ? joy2.bx : W - 62, by = joy2.on ? joy2.by : H - 72;
+    ctx.globalAlpha = joy2.on ? 0.3 : 0.16; ctx.fillStyle = CO_COL; ctx.beginPath(); ctx.arc(bx, by, J2R, 0, 7); ctx.fill();
+    ctx.globalAlpha = joy2.on ? 0.65 : 0.32; ctx.strokeStyle = CO_COL; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bx, by, J2R, 0, 7); ctx.stroke();
+    ctx.globalAlpha = joy2.on ? 0.9 : 0.6; ctx.fillStyle = CO_COL; ctx.beginPath(); ctx.arc(bx + joy2.dx * J2R, by + joy2.dy * J2R, 20, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // ---- Menús: el Jugador 2 elige su fruta en la misma pantalla
+  function coPickP2(id1) {
+    showOverlay('Jugador 2: elige tu fruta', 'El Jugador 1 eligió ' + FR[id1].name + '. Ahora tú, Jugador 2: tendrás 3 habilidades propias y tu joystick es el de la derecha.');
+    var ids = Object.keys(FR).filter(function (k) { return k !== id1; }); shuffle(ids);
+    ids.slice(0, 3).forEach(function (id) {
+      var f = FR[id];
+      card(f.name, f.color, CO_AB[id].map(function (a) { return a.nm; }).join(' · '), 'Jugador 2', function () { coPend = id; startGame(id1); }, frIcon(id));
+    });
+    card('← Cambiar al Jugador 1', '#8d99ae', '', '', function () { showFruits('Elige tu fruta', fruitIntro()); });
+  }
+  /*CO-END*/
   function reset() {
     hpa.t = 0;
     mud = []; maxhp = 100 + capPerk(); streak = 0; hero = { x: SX, y: SY, hp: maxhp, inv: 0, bal: 0, boost: 0, fx: 0, fy: -1, air: 0 }; pwReset();
@@ -2582,6 +3040,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     else if (mode === 'super') { n = Math.min(60, 8 + wave * 3); wv = wave + 2; }
     else if (mode === 'practica') { n = Math.min(14, 4 + wave); wv = wave + 3; }
     else n = Math.min(24, Math.floor(wave * 1.5));
+    if (COOP) n = Math.min(Math.ceil(n * 1.5), 90);
     for (k = 0; k < n; k++) queue.push(pickType(wv));
     if (boss && mode !== 'jefes') queue.push('boss');
     spawnT = 1;
@@ -2598,9 +3057,9 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
 
   // los enemigos aparecen justo fuera de la pantalla, alrededor del héroe (la isla ahora es enorme)
   function spawnPt() {
-    var x, y, a, d, q = 0;
+    var x, y, a, d, q = 0, sp0 = coMid();
     do {
-      a = Math.random() * 6.283; d = rnd(340, 430); x = hero.x + Math.cos(a) * d; y = hero.y + Math.sin(a) * d; q++;
+      a = Math.random() * 6.283; d = rnd(340, 430); x = sp0.x + Math.cos(a) * d; y = sp0.y + Math.sin(a) * d; q++;
     } while ((x < 40 || x > WW - 40 || y < 62 || y > WH - 46) && q < 24);
     if (q >= 24) {
       q = 0;
@@ -2611,6 +3070,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   function spawnFromEdge(tp) {
     var p = spawnPt();
     en.push(mk(tp, p.x, p.y)); nvElite(en[en.length - 1]);
+    if (COOP && tp === 'boss') { var bq = en[en.length - 1]; bq.hp = bq.max = bq.max * 1.6; }
     if (evt && evt.k === 'escolta' && Math.random() < 0.6) en[en.length - 1].escolta = true;
   }
 
@@ -2735,7 +3195,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     e.frz = true; e.stun = Math.max(e.stun, t);
   }
   function hurtHero(d) {
-    if (hero.inv > 0 || quake > 0 || state !== 'play' || mode === 'practica') return;
+    if (COOP && co && hero === co) { coHurt(d); return; }
+    if (hero.inv > 0 || quake > 0 || state !== 'play' || mode === 'practica' || hero.down) return;
     if (shieldHits > 0) { shieldHits--; hero.inv = 0.6; burst(hero.x, hero.y, '#8fb0ff', 10); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Escudo!' }); return; }
     if (mastery.obs && Math.random() < 0.25) { hero.inv = 0.5; slowT = 0.9; burst(hero.x, hero.y, '#e8f4ff', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Observación! Esquivado' }); return; }
     if (hakiLv > 0 && Math.random() < 0.15 + (hakiLv - 1) * 0.005) { hero.inv = 0.5; burst(hero.x, hero.y, '#9aa6b5', 8); pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Esquivado!' }); return; }
@@ -2904,6 +3365,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         m.w -= dt; if (m.w > 0) return true;
         ring(m.x, m.y, 6, 46, 0.35, '#ff4a3a', 6); burst(m.x, m.y, '#ffb347', 10); shake = Math.max(shake, 6);
         if (Math.hypot(hero.x - m.x, hero.y - m.y) < 40) hurtHero(0.6);
+        if (COOP && coNear(m.x, m.y, 40)) coHurt(0.6);
         en.forEach(function (e) { if (!e.dead && Math.hypot(e.x - m.x, e.y - m.y) < 40 + e.r) hitE(e, 3, e.x - m.x, e.y - m.y, 0.2); });
         return false;
       });
@@ -3041,7 +3503,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     updateBossExtra(dt);
     if ((biome === 3 || biome === 4) && mud.length) en.forEach(function (e) { if (!e.dead && !e.ship && inMudAt(e.x, e.y, e.r * 0.5)) e.slow = Math.max(e.slow || 0, 0.15); });
     if (biome === 2) lava.forEach(function (l) {
-      if (Math.hypot(hero.x - l.x, hero.y - l.y) < l.r + 10) { if (mode !== 'practica') hero.hp -= 2.5 * dt; hud(); if (hero.hp <= 0 && state === 'play') gameOver(); }
+      if (COOP && coNear(l.x, l.y, l.r + 10) && mode !== 'practica') { co.hp -= 2.5 * dt; if (co.hp <= 0) coDown(); }
+      if (!hero.down && Math.hypot(hero.x - l.x, hero.y - l.y) < l.r + 10) { if (mode !== 'practica') hero.hp -= 2.5 * dt; hud(); if (hero.hp <= 0 && state === 'play') gameOver(); }
       en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - l.x, e.y - l.y) < l.r + e.r) { e.hp -= dt * 4; if (e.hp <= 0) killE(e); } });
     });
     var bo = null;
@@ -3059,6 +3522,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       if (m.thr) fx.push({ k: 'line', x0: m.x, y0: m.y - 110, x1: m.x, y1: m.y, t: 0.4, max: 0.4, c: '#ffffff', w: 6 });
       ring(m.x, m.y, 8, 54, 0.35, m.thr ? '#ffffff' : '#ff3b3b', 7); burst(m.x, m.y, '#ff7a3a', 10); shake = Math.max(shake, 8);
       if (Math.hypot(hero.x - m.x, hero.y - m.y) < 46) hurtHero(1.5);
+      if (COOP && coNear(m.x, m.y, 46)) coHurt(1.5);
       return false;
     });
   }
@@ -3089,6 +3553,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   function explodeDial(d) {
     ring(d.x, d.y, 8, 54, 0.35, '#ff7a3a', 6); burst(d.x, d.y, '#ffd27a', 16); shake = Math.max(shake, 7);
     if (Math.hypot(hero.x - d.x, hero.y - d.y) < 54) hurtHero(1.2);
+    if (COOP && coNear(d.x, d.y, 54)) coHurt(1.2);
     en.forEach(function (e) { if (!e.dead && !e.ship && Math.hypot(e.x - d.x, e.y - d.y) < 54 + e.r) hitE(e, 4, e.x - d.x, e.y - d.y, 0.3); });
   }
   function updateScene(dt) {
@@ -3102,6 +3567,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         if (!frost && e.x >= WW / 2) { e.scB = (e.scB || 0) - dt; if (e.scB <= 0) { ignite(e); e.scB = 3; } }
       });
       if (!frost && hero.x >= WW / 2) hurtHero(0.25);
+      if (!frost && COOP && co && !co.down && co.x >= WW / 2) coHurt(0.25);
     } else if (scn.id === 'vientos') {
       scn.gT -= dt;
       if (scn.gT <= 0) { scn.gT = 4; var ang = Math.floor(Math.random() * 4) * Math.PI / 2; scn.gust = { dx: Math.cos(ang) * 95, dy: Math.sin(ang) * 95, t: 2.4 }; }
@@ -3111,6 +3577,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         else {
           var gx = scn.gust.dx, gy = scn.gust.dy;
           hero.x += gx * dt; hero.y += gy * dt;
+          if (COOP && co && !co.down) { co.x += gx * dt; co.y += gy * dt; }
           en2.forEach(function (e) { e.x += gx * dt * 0.7; e.y += gy * dt * 0.7; });
         }
       }
@@ -3126,6 +3593,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       });
       scn.ovens.forEach(function (o) {
         if (Math.hypot(hero.x - o.x, hero.y - o.y) < o.r + 6) hurtHero(0.3);
+        if (COOP && coNear(o.x, o.y, o.r + 6)) coHurt(0.3);
         en2.forEach(function (e) {
           if (e.dead || Math.hypot(e.x - o.x, e.y - o.y) > o.r + e.r) return;
           e.hp -= dt * 6;
@@ -3143,6 +3611,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         if (w.t < w.warn) return true;
         var near = function (x, y) { return Math.abs((w.h ? y : x) - w.p) < 48; };
         if (near(hero.x, hero.y)) { if (w.h) hero.y += w.s * 240 * dt; else hero.x += w.s * 240 * dt; hurtHero(0.6); }
+        if (COOP && co && !co.down && near(co.x, co.y)) { if (w.h) co.y += w.s * 240 * dt; else co.x += w.s * 240 * dt; coHurt(0.6); }
         en2.forEach(function (e) { if (!e.dead && near(e.x, e.y)) { if (w.h) e.y += w.s * 200 * dt; else e.x += w.s * 200 * dt; } });
         return true;
       });
@@ -3306,16 +3775,16 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   function updateBossExtra(dt) {
     bHm = bHm.filter(function (h) {
       h.t -= dt; if (h.t <= 0) return false;
-      var dx = hero.x - h.x, dy = hero.y - h.y, d = Math.hypot(dx, dy) || 1;
+      var tgH = COOP ? coTarget(h) : hero, dx = tgH.x - h.x, dy = tgH.y - h.y, d = Math.hypot(dx, dy) || 1;
       h.x += dx / d * h.sp * dt; h.y += dy / d * h.sp * dt;
-      if (d < h.r + 12) { hurtHero(h.dmg); burst(h.x, h.y, h.c, 6); return false; }
+      if (d < h.r + 12) { if (tgH === co) coHurt(h.dmg); else hurtHero(h.dmg); burst(h.x, h.y, h.c, 6); return false; }
       return true;
     });
-    bTrl = bTrl.filter(function (q) { q.t -= dt; if (Math.hypot(hero.x - q.x, hero.y - q.y) < 22) hurtHero(0.8); return q.t > 0; });
+    bTrl = bTrl.filter(function (q) { q.t -= dt; if (Math.hypot(hero.x - q.x, hero.y - q.y) < 22) hurtHero(0.8); if (COOP && coNear(q.x, q.y, 22)) coHurt(0.8); return q.t > 0; });
     bTor = bTor.filter(function (w) {
-      w.t -= dt; var dx = hero.x - w.x, dy = hero.y - w.y, d = Math.hypot(dx, dy) || 1;
+      w.t -= dt; var tgT = COOP ? coTarget(w) : hero, dx = tgT.x - w.x, dy = tgT.y - w.y, d = Math.hypot(dx, dy) || 1;
       w.x += dx / d * w.sp * dt; w.y += dy / d * w.sp * dt;
-      w.hitT -= dt; if (d < 40 && w.hitT <= 0) { w.hitT = 1; hurtHero(1); }
+      w.hitT -= dt; if (d < 40 && w.hitT <= 0) { w.hitT = 1; if (tgT === co) coHurt(1); else hurtHero(1); }
       return w.t > 0;
     });
   }
@@ -4175,6 +4644,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   function useAb(i) {
+    if (hero.down) return;
     lastAbT = performance.now() / 1000;
     if (i < 3 && inAura()) { pops.push({ x: hero.x, y: hero.y - 30, t: 0.9, text: '¡Bloqueado por la Piedra Azul!' }); return; }
     if (i === 5 && form && form.id === 'rayo' && state === 'play' && !cine) { if (form.dv <= 0) dive(); return; }
@@ -4256,7 +4726,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     b.addEventListener('click', fn); $('cards').appendChild(b); return b;
   }
   function showOverlay(title, text) {
-    $('ov-title').textContent = title; $('ov-text').textContent = text; $('cards').innerHTML = ''; $('overlay').classList.remove('shop'); $('resume').hidden = true; $('overlay').hidden = false; $('overlay').scrollTop = 0;
+    $('ov-title').textContent = title; $('ov-text').textContent = text; $('cards').innerHTML = ''; $('overlay').classList.remove('shop'); $('resume').hidden = true; $('overlay').hidden = false; $('overlay').scrollTop = 0; joy2.on = false; joy2.dx = 0; joy2.dy = 0;
   }
   var ISLE_ICON = {
     templo: '<ellipse cx="32" cy="50" rx="28" ry="8" fill="#14506b" opacity=".45"/><ellipse cx="32" cy="48" rx="26" ry="9" fill="#f1dca4" stroke="#8a6f3a" stroke-width="2"/><ellipse cx="32" cy="45" rx="22" ry="7" fill="#9ad27a"/><rect x="26" y="33" width="12" height="11" fill="#f4ead2" stroke="#6b2b22" stroke-width="1.5"/><path d="M18 34 L32 25 L46 34Z" fill="#c9352e" stroke="#7a1c18" stroke-width="1.5" stroke-linejoin="round"/><path d="M23 26 L32 17 L41 26Z" fill="#d6453d" stroke="#7a1c18" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 17 V9" stroke="#e6b84a" stroke-width="2.2" stroke-linecap="round"/>',
@@ -4271,6 +4741,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   function backCard(fn) { return card('← Atrás', '#8d99ae', '', '', fn); }
   function showTitle() {
     if (SPLIT) { splitExit(); return; }
+    coStop(); coopSel = false;
     state = 'menu'; document.body.classList.remove('playing'); applyView();
     capCommit(); dailyCheck(); var dm = dailyMsg; dailyMsg = ''; var nws = forjaNews(); if (nws) dm = (dm ? dm + ' ' : '') + nws; var nws2 = misNews(); if (nws2) dm = (dm ? dm + ' ' : '') + nws2; var nws3 = ttNews(); if (nws3) dm = (dm ? dm + ' ' : '') + nws3; var tcm = ttCheck(); if (tcm) dm = (dm ? dm + ' ' : '') + tcm;
     showOverlay('El Tesoro Oculto', (dm ? dm + ' ' : '') + ttOn().n + ' · Capitán nivel ' + capLevel() + ' · Acero ' + CAP.mat.acero + ' · Ámbar ' + CAP.mat.ambar + (CAP.pot ? ' · Pociones ' + CAP.pot : '') + '. ¿Cómo quieres jugar?' + (bank ? ' Doblones guardados: ' + bank + '.' : ''));
@@ -4280,25 +4751,26 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     var qn = qReadyN(), qd = qDaily().l.filter(function (x) { return x.c; }).length;
     card((qn ? '★ ' : '') + 'Misiones', qn ? '#7dffb0' : '#6fe08a', 'Misiones del día y de cada fruta. Suben la maestría de tus frutas.', qn ? qn + (qn > 1 ? ' listas' : ' lista') + ' para reclamar' : 'Hoy: ' + qd + ' de 3 reclamadas', function () { showMisiones(); }, MIS_ICON);
     card('Capitán', '#c8a2ff', 'Talentos, campaña, taller y logros.', 'Nivel ' + capLevel() + (talPts() ? ' · ' + talPts() + ' puntos de talento libres' : ''), function () { showCapitan(); });
-    card('Con amigos', '#6fb7ff', 'Dos jugadores en este celular con la pantalla dividida. En línea, muy pronto.', 'Pantalla dividida lista', function () { showFriends(); });
+    card('Con amigos', '#6fb7ff', 'Juega en equipo en este celular, o compite con la pantalla dividida. En línea, muy pronto.', 'Modo Juntos listo', function () { showFriends(); });
   }
   function showFriends() {
-    state = 'menu';
-    showOverlay('Con amigos', 'Ya puedes jugar de a dos en este mismo celular con la pantalla dividida. Jugar en línea todavía se está construyendo.');
-    card('Pantalla dividida', '#6fe08a', 'Dos jugadores en el mismo celular, cada uno en su mitad.', 'Lista para jugar', function () { splitSetup(); });
-    [['Invitar con un enlace', 'Mandas un enlace y tu amigo entra a tu isla.'], ['Añadir amigo', 'Guarda a tus amigos para invitarlos rápido.'], ['Partida en vivo', 'Juega en línea con otras personas.']].forEach(function (q) {
+    state = 'menu'; coopSel = false;
+    showOverlay('Con amigos', 'Juega en equipo o compite. Por ahora los dos juegan en este mismo celular; jugar en línea todavía se está construyendo.');
+    card('Juntos en este celular', '#6fe08a', 'Los dos en la misma isla contra los piratas. Cada uno con su joystick, su fruta y sus habilidades.', 'Jugador 1 a la izquierda · Jugador 2 a la derecha', function () { coopSel = true; showModes(); });
+    card('Duelo (pantalla dividida)', '#ffb347', 'Cada uno en su propia mitad, a ver quién saca más puntos.', 'Lista para jugar', function () { splitSetup(); });
+    [['Juntos en línea', 'Cada quien en su celular, en la misma isla.'], ['Añadir amigo', 'Guarda a tus amigos para invitarlos rápido.'], ['Partida en vivo', 'Juega en línea con otras personas.']].forEach(function (q) {
       card(q[0], '#6fb7ff', q[1], 'Muy pronto', function () {}).disabled = true;
     });
     backCard(showTitle);
   }
   function showModes() {
     state = 'menu'; document.body.classList.remove('playing'); applyView();
-    showOverlay('Elige el modo', 'Cada modo cambia las reglas de la partida.');
+    showOverlay('Elige el modo', (coopSel ? 'Juntos en este celular. ' : '') + 'Cada modo cambia las reglas de la partida.');
     MODE_IDS.forEach(function (id) {
       var M = MODES[id];
-      card(M.name, M.color, M.desc, id === 'practica' ? 'Sin récord' : 'Récord: ' + bestOf(id), function () { mode = id; loadBest(); saveSel(); showIslands(); });
+      card(M.name, M.color, M.desc, id === 'practica' ? 'Sin récord' : (coopSel ? 'Récord en equipo: ' : 'Récord: ') + bestOf(id), function () { mode = id; loadBest(); saveSel(); showIslands(); });
     });
-    backCard(showTitle);
+    backCard(coopSel ? showFriends : showTitle);
   }
   function showIslands() {
     state = 'menu'; document.body.classList.remove('playing'); applyView();
@@ -4316,10 +4788,11 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   function showFruits(title, text) {
     document.body.classList.remove('playing'); applyView();
     showOverlay(title, text);
+    if (coopSel) { if (title === 'Elige tu fruta') $('ov-title').textContent = 'Jugador 1: elige tu fruta'; else $('ov-text').textContent = text + ' Jugador 1: elige tu fruta.'; }
     var ids = Object.keys(FR);
     for (var i = ids.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
     if (SPLIT && state === 'over') { card('Esperando al otro jugador…', '#8d99ae', 'Cuando los dos terminen verán quién ganó.', '', function () {}).disabled = true; return; }
-    ids.slice(0, 3).forEach(function (id) { var f = FR[id]; card(f.name, f.color, '', mode === 'practica' ? '' : 'Maestría ' + fmLevel(id) + (fmLevel(id) > 1 ? ' · +' + 3 * (fmLevel(id) - 1) + ' % de daño' : ''), function () { startGame(id); }, frIcon(id)); });
+    ids.slice(0, 3).forEach(function (id) { var f = FR[id]; card(f.name, f.color, '', mode === 'practica' ? '' : 'Maestría ' + fmLevel(id) + (fmLevel(id) > 1 ? ' · +' + 3 * (fmLevel(id) - 1) + ' % de daño' : ''), function () { if (coopSel) coPickP2(id); else startGame(id); }, frIcon(id)); });
     if (!SPLIT) card('☰ Menú', '#8d99ae', 'Cambiar de modo o de isla, o jugar con amigos.', selLine(), function () { showTitle(); });
   }
   function quitRun() {
@@ -4581,12 +5054,13 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   })();
 
   function startGame(id) {
-    Music.start(); document.body.classList.add('playing'); applyView(); setIsland(curIsle); reset(); if (mode === 'practica') gold = 0; else { gold = bank; bank = 0; saveBank(); } setFruit(id); state = 'play'; $('overlay').hidden = true; last = performance.now();
+    Music.start(); document.body.classList.add('playing'); applyView(); setIsland(curIsle); reset(); if (mode === 'practica') gold = 0; else { gold = bank; bank = 0; saveBank(); } setFruit(id); if (coopSel && coPend) coStart(coPend); else coStop(); state = 'play'; $('overlay').hidden = true; last = performance.now();
     cdMax[3] = 22; cd[3] = 4; cdMax[4] = 25; cd[4] = 0; cdMax[5] = 45; cd[5] = 25;
     if (mode === 'practica') { fruitWaves = 10; conq = true; cd[5] = 0; }
     startWave(); nvStart();
   }
   function gameOver() {
+    if (COOP && coGate()) return;
     if (mode === 'practica') { hero.hp = maxhp; hero.inv = 1.5; hud(); return; }
     state = 'over';
     var nb = score > best;
@@ -4675,7 +5149,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     opts.forEach(function (o) {
       if (o.k === 'ally') card(ALLY[o.id].name, ALLY[o.id].color, ALLY[o.id].desc, 'Aliados activos: ' + allies.length + ' de 3', function () { allies.push({ type: o.id, x: hero.x, y: hero.y, cdA: 0, heal: 16 }); next(); });
       else if (o.k === 'fruit') card(FR[o.id].name, FR[o.id].color, '', 'Cambia tu fruta actual (' + FR[fruitId].name + '): la pierdes.', function () { setFruit(o.id); say('¡' + FR[o.id].name + '!'); next(); }, frIcon(o.id));
-      else if (o.k === 'hp') card('Más salud', '#ff6a7a', 'Tu salud máxima sube 25 y te curas 40.', 'De ' + maxhp + ' a ' + (maxhp + 25), function () { maxhp += 25; hero.hp = Math.min(maxhp, hero.hp + 40); hud(); next(); });
+      else if (o.k === 'hp') card('Más salud', '#ff6a7a', 'Tu salud máxima sube 25 y te curas 40.', 'De ' + maxhp + ' a ' + (maxhp + 25), function () { maxhp += 25; hero.hp = Math.min(maxhp, hero.hp + 40); if (COOP && co) coHeal(co, 40); hud(); next(); });
       else card('Aura de Acero, nivel ' + (hakiLv + 1), '#8d99ae', 'Tus golpes pegan más fuerte, llegan más lejos y esquivas más ataques.', 'Ahora nivel ' + hakiLv + ' de 10', function () { hakiLv++; hud(); say('Aura de Acero nivel ' + hakiLv); next(); });
     });
   }
@@ -4707,10 +5181,10 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     pick.f(); shopMsg = 'Cofre misterioso: ' + pick.t + '.';
   }
   var SHOP = [
-    { name: 'Curación', color: '#ff6a7a', desc: 'Cura 50 de salud.', cost: function () { return 40; }, can: function () { return hero.hp < maxhp; },
-      note: function () { return 'Salud ' + Math.ceil(hero.hp) + '/' + maxhp; }, buy: function () { hero.hp = Math.min(maxhp, hero.hp + 50); } },
+    { name: 'Curación', color: '#ff6a7a', desc: 'Cura 50 de salud.', cost: function () { return 40; }, can: function () { return hero.hp < maxhp || !!(COOP && co && !co.down && co.hp < maxhp); },
+      note: function () { return 'Salud ' + Math.ceil(hero.hp) + '/' + maxhp; }, buy: function () { hero.hp = Math.min(maxhp, hero.hp + 50); if (COOP && co) coHeal(co, 50); } },
     { name: 'Casco reforzado', color: '#c98a4b', desc: '+25 de salud máxima y te cura 25.', cost: function () { return 60 + 40 * hullLv; }, can: function () { return true; },
-      note: function () { return 'Salud máxima ' + maxhp; }, buy: function () { maxhp += 25; hero.hp = Math.min(maxhp, hero.hp + 25); hullLv++; } },
+      note: function () { return 'Salud máxima ' + maxhp; }, buy: function () { maxhp += 25; hero.hp = Math.min(maxhp, hero.hp + 25); if (COOP && co) coHeal(co, 25); hullLv++; } },
     { name: 'Mejora de fruta', color: '#ffd24a', desc: 'Tus habilidades pegan 25 % más fuerte.', cost: function () { return 80 + 60 * fruitLv; }, can: function () { return fruitLv < 5; },
       note: function () { return 'Nivel ' + fruitLv + '/5'; }, buy: function () { fruitLv++; } },
     { name: 'Reflejos', color: '#7fd6ff', desc: 'Tus habilidades se recargan 10 % más rápido.', cost: function () { return 70 + 50 * refLv; }, can: function () { return refLv < 5; },
@@ -4748,7 +5222,9 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   }
   cv.addEventListener('pointerdown', function (e) {
     if (cine) { cine.skip = true; return; }
-    if (state !== 'play' || joy.on) return;
+    if (state !== 'play') return;
+    if (COOP && co && pos(e).x >= W / 2) { coJoyDown(e, pos(e)); return; }
+    if (joy.on) return;
     var p = pos(e), fixed = Math.hypot(p.x - JX, p.y - JY) < 80;
     joy.on = true; joy.id = e.pointerId; joy.bx = fixed ? JX : p.x; joy.by = fixed ? JY : p.y; joy.dx = 0; joy.dy = 0;
     if (fixed) setJoy(p);
@@ -4759,8 +5235,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     if (d > JR) { dx = dx / d * JR; dy = dy / d * JR; }
     joy.dx = dx / JR; joy.dy = dy / JR;
   }
-  cv.addEventListener('pointermove', function (e) { if (joy.on && e.pointerId === joy.id) setJoy(pos(e)); });
-  function joyEnd(e) { if (e.pointerId === joy.id) { joy.on = false; joy.dx = 0; joy.dy = 0; } }
+  cv.addEventListener('pointermove', function (e) { if (joy.on && e.pointerId === joy.id) setJoy(pos(e)); if (joy2.on && e.pointerId === joy2.id) coSetJoy(pos(e)); });
+  function joyEnd(e) { if (e.pointerId === joy.id) { joy.on = false; joy.dx = 0; joy.dy = 0; } if (joy2.on && e.pointerId === joy2.id) { joy2.on = false; joy2.dx = 0; joy2.dy = 0; } }
   cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
   [0, 1, 2, 3, 4, 5].forEach(function (i) { $('a' + i).addEventListener('pointerdown', function (e) { e.preventDefault(); useAb(i); }); });
   window.addEventListener('keydown', function (e) {
@@ -4778,6 +5254,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     if (keys.arrowleft || keys.a) mx -= 1; if (keys.arrowright || keys.d) mx += 1;
     if (keys.arrowup || keys.w) my -= 1; if (keys.arrowdown || keys.s) my += 1;
     if (joy.on && Math.hypot(joy.dx, joy.dy) > 0.12) { mx += joy.dx; my += joy.dy; }
+    if (hero.down) { mx = 0; my = 0; }
     var sp = (150 + (hero.boost > 0 ? 60 : 0)) * (hero.bal > 0 ? 0.85 : 1) * (form ? (form.id === 'resorte' ? 2 : 1.3) : 1) * (fruitId === 'rayo' ? 1.2 : 1) * sceneSpeedMul() * mudMul() * (hero.dbf > 0 ? 0.6 : 1) * pwSpeed() * blessSpd * (frenzyT > 0 ? 1.15 : 1), ml = Math.hypot(mx, my);
     var tvx = 0, tvy = 0;
     if (ml > 0.05) { var mag0 = Math.min(1, ml); tvx = mx / ml * sp * mag0; tvy = my / ml * sp * mag0; hero.fx = mx / ml; hero.fy = my / ml; }
@@ -4790,7 +5267,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       if (fruitId === 'rayo' && Math.random() < 0.6) parts.push({ x: hero.x + rnd(-8, 8), y: hero.y + rnd(-2, 12), vx: rnd(-50, 50), vy: rnd(-70, 10), life: rnd(0.2, 0.4), c: Math.random() < 0.5 ? '#fff6a8' : '#8fe6ff' });
     }
     hero.x = Math.max(38, Math.min(WW - 38, hero.x)); hero.y = Math.max(64, Math.min(WH - 48, hero.y));
-    cam.x = Math.max(0, Math.min(WW - W, hero.x - W / 2)); cam.y = Math.max(0, Math.min(WH - H, hero.y - H / 2));
+    if (COOP && co) { coTether(hero, co); coUpdate(dt); coCam(); }
+    else { cam.x = Math.max(0, Math.min(WW - W, hero.x - W / 2)); cam.y = Math.max(0, Math.min(WH - H, hero.y - H / 2)); }
     if (hero.inv > 0) hero.inv -= dt; if (hero.dbf > 0) hero.dbf -= dt; if (hero.bal > 0) hero.bal -= dt; if (hero.boost > 0) hero.boost -= dt; if (hero.air > 0) hero.air -= dt;
     for (i = 0; i < 6; i++) if (cd[i] > 0) cd[i] -= dt * ((form && i < 3 ? 2 : 1) * (evt && evt.k === 'recarga' ? 2 : 1) * (mode === 'practica' ? 2 : 1) * pwCdRate());
     pwTick(dt);
@@ -4806,7 +5284,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     atkT -= dt * (form && form.id === 'resorte' ? 2 : 1) * pwAtk();
     if (dn.t > 0) dn.t -= dt;
     if (hpa.t > 0) heroAnimTick(dt);
-    if (atkT <= 0) {
+    if (atkT <= 0 && !hero.down) {
       var any = false, dmgB = 1 + 0.4 * hakiLv, rng = 50 + 2 * hakiLv;
       en.forEach(function (e) {
         if (e.dead) return;
@@ -4831,7 +5309,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       spawnT -= dt;
       if (spawnT <= 0) { spawnFromEdge(queue.shift()); spawnT = spawnIv(); }
     } else if (!en.length) {
-      if (restT === null) { restT = 2.4; drops.forEach(function (dr) { dr.pull = true; }); hero.hp = Math.min(maxhp, hero.hp + 10); say('¡Nivel superado!'); hud(); if (evt && evt.k === 'escolta' && evt.barco && evt.barco.hp > 0) { gold += 80; say('¡Barco Estrella a salvo! +80 doblones'); } }
+      if (restT === null) { restT = 2.4; drops.forEach(function (dr) { dr.pull = true; }); hero.hp = Math.min(maxhp, hero.hp + 10); if (COOP) coWaveEnd(); say('¡Nivel superado!'); hud(); if (evt && evt.k === 'escolta' && evt.barco && evt.barco.hp > 0) { gold += 80; say('¡Barco Estrella a salvo! +80 doblones'); } }
       else { restT -= dt; if (restT <= 0) { restT = null; if (mode === 'practica') launch(); else openReward(); return; } }
     }
     if (fruitId === 'rayo') { orbT -= dt; if (orbT <= 0) { orbT = rnd(8, 12); drops.push({ type: 'orb', x: Math.max(60, Math.min(WW - 60, hero.x + rnd(-260, 260))), y: Math.max(110, Math.min(WH - 90, hero.y + rnd(-340, 340))) }); } }
@@ -4839,7 +5317,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     // enemigos
     var crowd = 0;
     for (var crowdI = 0; crowdI < en.length; crowdI++) { if (!en[crowdI].ship) crowd++; }
-    en.forEach(function (e) {
+    en.forEach(function (e) { var hS0 = hero; if (COOP && co) hero = coTarget(e); try { enemyStep(e); } finally { hero = hS0; } });
+    function enemyStep(e) {
       if (e.dead) return;
       if (e.flash > 0) e.flash -= dt; if (e.balHit > 0) e.balHit -= dt; if (e.slow > 0) e.slow -= dt; if (e.buffT > 0) e.buffT -= dt; if (e.wet > 0) e.wet -= dt; if (e.cmbT > 0) e.cmbT -= dt;
       if (e.burn > 0) {
@@ -4877,7 +5356,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         } else if (e.ghost) { if (performance.now() / 1000 - (e.gAt || -10) > 2.5) { e.gAt = performance.now() / 1000; hero.dbf = 3; pops.push({ x: hero.x, y: hero.y - 30, t: 1, text: '¡Maldición de niebla!' }); } }
         else hurtHero(e.type === 'boss' ? 2 : 1);
       }
-    });
+    }
 
     // aliados
     allies.forEach(function (a, idx) {
@@ -4911,7 +5390,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     eb.forEach(function (b) { b.x += b.vx * dt; b.y += b.vy * dt; });
     eb = eb.filter(function (b) {
       if (swIs('noche') && Math.hypot(hero.x - b.x, hero.y - b.y) < 46) { burst(b.x, b.y, '#e03a4e', 3); return false; }
-      if (Math.hypot(hero.x - b.x, hero.y - b.y) < 13) { if (hero.bal <= 0) hurtHero(1); return false; }
+      if (!hero.down && Math.hypot(hero.x - b.x, hero.y - b.y) < 13) { if (hero.bal <= 0) hurtHero(1); return false; }
+      if (COOP && coNear(b.x, b.y, 13)) { coHurt(1); return false; }
       return b.x > -10 && b.x < WW + 10 && b.y > -10 && b.y < WH + 10;
     });
 
@@ -4924,6 +5404,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
           ring(m.x, m.y, 8, m.r, 0.3, '#ff9a3a', 5); burst(m.x, m.y, '#ff7a3d', 10); shake = Math.max(shake, m.big ? 9 : 4);
           if (m.big) { Sfx.thud(1); ring(m.x, m.y, 10, m.r * 1.3, 0.4, '#ffd27a', 7); }
           if (Math.hypot(hero.x - m.x, hero.y - m.y) < m.r + 8 && hero.bal <= 0) hurtHero(1);
+          if (COOP && coNear(m.x, m.y, m.r + 8)) coHurt(1);
         }
       }
     });
@@ -5014,7 +5495,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     }
 
     drops.forEach(function (dr) {
-      var dx = hero.x - dr.x, dy = hero.y - dr.y, d = Math.hypot(dx, dy) || 1;
+      var pk = COOP ? coDrop(dr) : hero, dx = pk.x - dr.x, dy = pk.y - dr.y, d = Math.hypot(dx, dy) || 1;
       if (dr.life === undefined) dr.life = dr.type === 'orb' ? 14 : 11;
       dr.life -= dt;
       if (dr.life <= 0 && !dr.pull) { dr.dead = true; return; }
@@ -5023,13 +5504,13 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         dr.dead = true;
         if (dr.type === 'berry') { Sfx.coin(); score += 5; gold += Math.round(3 * blessGold); burst(dr.x, dr.y, '#ffd24a', 5); }
         else if (dr.type === 'chest') { Sfx.coin(); score += 25; gold += Math.round(25 * blessGold); burst(dr.x, dr.y, '#ffd24a', 14); }
-        else if (dr.type === 'heart') { hero.hp = Math.min(maxhp, hero.hp + 15); burst(dr.x, dr.y, '#ff7a9a', 8); }
-        else if (dr.type === 'soul') { hero.hp = Math.min(maxhp, hero.hp + 5); burst(dr.x, dr.y, '#ff8fd8', 6); }
+        else if (dr.type === 'heart') { pk.hp = Math.min(maxhp, pk.hp + 15); burst(dr.x, dr.y, '#ff7a9a', 8); }
+        else if (dr.type === 'soul') { pk.hp = Math.min(maxhp, pk.hp + 5); burst(dr.x, dr.y, '#ff8fd8', 6); }
         else if (dr.type === 'acero' || dr.type === 'ambar') { if (mode !== 'practica') runMat[dr.type]++; Sfx.coin(); burst(dr.x, dr.y, dr.type === 'acero' ? '#c9d6e6' : '#ffb347', 6); pops.push({ x: dr.x, y: dr.y - 12, t: 0.6, text: dr.type === 'acero' ? '+1 Acero' : '+1 Ámbar' }); }
         else if (dr.type === 'isl' || dr.type === 'esen' || dr.type === 'tro') forjaPick(dr);
         else if (dr.type === 'iman') { drops.forEach(function (o) { o.pull = true; }); ring(dr.x, dr.y, 8, 120, 0.5, '#ff6a5c', 6); say('¡Imán! Todo el botín viene a ti'); }
         else if (dr.type === 'escudoP') { shieldHits += 2; ring(dr.x, dr.y, 8, 90, 0.5, '#6a8cff', 6); pops.push({ x: dr.x, y: dr.y - 14, t: 1, text: '¡Escudo +2!' }); }
-        else { for (var q = 0; q < 3; q++) cd[q] = Math.max(0, cd[q] - 3); hero.boost = 3; burst(dr.x, dr.y, '#c8f2ff', 12); say('¡Rayo atrapado!'); }
+        else { for (var q = 0; q < 3; q++) { if (pk === hero) cd[q] = Math.max(0, cd[q] - 3); else pk.cd[q] = Math.max(0, pk.cd[q] - 3); } pk.boost = 3; burst(dr.x, dr.y, '#c8f2ff', 12); say('¡Rayo atrapado!'); }
         hud();
       }
     });
@@ -5039,7 +5520,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     fx.forEach(function (f) { if (f.w0 > 0) f.w0 -= dt; else f.t -= dt; }); fx = fx.filter(function (f) { return f.t > 0; });
     parts.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
     parts = parts.filter(function (p) { return p.life > 0; });
-    hud(); abUi();
+    hud(); abUi(); if (COOP) coUi();
   }
 
   function updateShip(e, dt, crowd) {
@@ -5560,7 +6041,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
   }
 
   function drawMinimap() {
-    var mw = 50, mh = Math.round(mw * WH / WW), mx = W - 6 - mw, my = 126, sx = mw / WW, sy = mh / WH, i;
+    var mw = 50, mh = Math.round(mw * WH / WW), mx = W - 6 - mw, my = COOP ? coMapY() : 126, sx = mw / WW, sy = mh / WH, i;
     ctx.save();
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = 'rgba(8,28,42,.62)'; ctx.fillRect(mx - 3, my - 3, mw + 6, mh + 6);
@@ -5573,6 +6054,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     for (i = 0; i < en.length; i++) { var e2 = en[i]; if (e2.dead || !(e2.ship || e2.type === 'boss')) continue; ctx.fillStyle = e2.type === 'boss' || e2.flag ? '#ffb347' : '#ff5a3a'; ctx.fillRect(mx + e2.x * sx - 2, my + e2.y * sy - 2, 4, 4); }
     ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; ctx.strokeRect(mx + cam.x * sx, my + cam.y * sy, W * sx, H * sy);
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#102030'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(mx + hero.x * sx, my + hero.y * sy, 2.6, 0, 7); ctx.fill(); ctx.stroke();
+    if (COOP && co) { ctx.fillStyle = CO_COL; ctx.beginPath(); ctx.arc(mx + co.x * sx, my + co.y * sy, 2.6, 0, 7); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
 
@@ -7592,7 +8074,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     eb.forEach(function (b) { ctx.fillStyle = '#ff5a3a'; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, 7); ctx.fill(); });
     allyB.forEach(function (b) { ctx.fillStyle = '#9be7ff'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.5, 0, 7); ctx.fill(); });
     drawRb();
-    drawHero();
+    if (COOP && hero.down) coDrawDown(hero, P1_COL, 'J1'); else drawHero();
+    if (COOP && co) { drawCo(); if (!hero.down) coTag(hero, P1_COL, 'J1'); }
     drawCerb(); drawMirr(); drawHakiAura();
     rings.forEach(function (r) {
       if (r.d > 0) return; ctx.strokeStyle = 'rgba(154,107,240,' + Math.max(0, 1 - r.r / 420) + ')'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
@@ -7867,9 +8350,9 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     if (evt && evt.k === 'niebla') { var fg = ctx.createRadialGradient(hero.x, hero.y, 90, hero.x, hero.y, 175); fg.addColorStop(0, 'rgba(4,12,24,0)'); fg.addColorStop(1, 'rgba(4,12,24,0.94)'); ctx.fillStyle = fg; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); }
     if (flash > 0) { ctx.globalAlpha = Math.min(0.8, flash); ctx.fillStyle = '#fff'; ctx.fillRect(cam.x - 20, cam.y - 20, W + 40, H + 40); ctx.globalAlpha = 1; }
     ctx.restore();
-    if (state === 'play') { drawJoy(); drawArrows(); }
+    if (state === 'play') { drawJoy(); if (COOP && co) drawJoy2(); drawArrows(); }
     if (form && !cine) formHud();
-    if (!cine && state === 'play') { bossHud(); evtHud(); hudNV(); sceneHud(); drawMinimap(); }
+    if (!cine && state === 'play') { bossHud(); evtHud(); hudNV(); sceneHud(); drawMinimap(); if (COOP && co) coHud(); }
     if (cine) drawCine();
     if (toast) {
       ctx.globalAlpha = Math.min(1, toast.t * 2);
