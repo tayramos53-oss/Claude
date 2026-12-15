@@ -4751,16 +4751,13 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     var qn = qReadyN(), qd = qDaily().l.filter(function (x) { return x.c; }).length;
     card((qn ? '★ ' : '') + 'Misiones', qn ? '#7dffb0' : '#6fe08a', 'Misiones del día y de cada fruta. Suben la maestría de tus frutas.', qn ? qn + (qn > 1 ? ' listas' : ' lista') + ' para reclamar' : 'Hoy: ' + qd + ' de 3 reclamadas', function () { showMisiones(); }, MIS_ICON);
     card('Capitán', '#c8a2ff', 'Talentos, campaña, taller y logros.', 'Nivel ' + capLevel() + (talPts() ? ' · ' + talPts() + ' puntos de talento libres' : ''), function () { showCapitan(); });
-    card('Con amigos', '#6fb7ff', 'Juega en equipo en este celular, o compite con la pantalla dividida. En línea, muy pronto.', 'Modo Juntos listo', function () { showFriends(); });
+    card('Con amigos', '#6fb7ff', 'Juega en equipo en este celular, o compite con la pantalla dividida.', 'Modo Juntos listo', function () { showFriends(); });
   }
   function showFriends() {
     state = 'menu'; coopSel = false;
-    showOverlay('Con amigos', 'Juega en equipo o compite. Por ahora los dos juegan en este mismo celular; jugar en línea todavía se está construyendo.');
+    showOverlay('Con amigos', 'Juega en equipo o compite. Los dos juegan en este mismo celular.');
     card('Juntos en este celular', '#6fe08a', 'Los dos en la misma isla contra los piratas. Cada uno con su joystick, su fruta y sus habilidades.', 'Jugador 1 a la izquierda · Jugador 2 a la derecha', function () { coopSel = true; showModes(); });
     card('Duelo (pantalla dividida)', '#ffb347', 'Cada uno en su propia mitad, a ver quién saca más puntos.', 'Lista para jugar', function () { splitSetup(); });
-    [['Juntos en línea', 'Cada quien en su celular, en la misma isla.'], ['Añadir amigo', 'Guarda a tus amigos para invitarlos rápido.'], ['Partida en vivo', 'Juega en línea con otras personas.']].forEach(function (q) {
-      card(q[0], '#6fb7ff', q[1], 'Muy pronto', function () {}).disabled = true;
-    });
     backCard(showTitle);
   }
   function showModes() {
