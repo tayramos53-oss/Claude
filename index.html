@@ -4699,7 +4699,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     }
     var cd0 = dirT(), cn0 = nearest(true), chx = hero.x, chy = hero.y;
     if (AB[fruitId][i]() === false) cd[i] = 0;
-    else { castFx(fruitId, i, chx, chy, (cd0.x || cd0.y) ? cd0 : { x: 0, y: -1 }, cn0 ? cn0.e : null); castPose(i, cd0); }
+    else { castFx(fruitId, i, chx, chy, (cd0.x || cd0.y) ? cd0 : { x: 0, y: -1 }, cn0 ? cn0.e : null); castPose(i, cd0); if (VIDA) VIDA.cast(fruitId, i); }
   }
 
   // animaciones al lanzar cada habilidad (solo visuales)
@@ -8476,6 +8476,20 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       nz('bandpass', 380, 2600, t, 0.5, 0.08, 1.2);
       if (boss) { o('sine', 90, 38, t + 0.05, 0.6, 0.3); nz('lowpass', 300, 80, t + 0.05, 0.7, 0.14, 0.7); }
     }
+    function cast(k, tier) {   // sonido propio de cada fruta al lanzar una habilidad
+      if (!ready()) return;
+      var t = ac.currentTime + 0.01, p = tier === 0 ? 1.12 : tier === 1 ? 1 : 0.88, g = 0.8 + tier * 0.2;
+      if (k === 'boing') { o('sine', 200 * p, 520 * p, t, 0.16, 0.14 * g); o('sine', 520 * p, 170 * p, t + 0.1, 0.3, 0.12 * g); o('triangle', 110 * p, 70, t, 0.35, 0.1 * g); }
+      else if (k === 'zap') { nz('highpass', 3200, 700, t, 0.28, 0.2 * g, 2); o('sawtooth', 1900 * p, 180, t, 0.2, 0.06 * g); o('square', 95 * p, 55, t + 0.04, 0.22, 0.07 * g); }
+      else if (k === 'thump') { o('sine', 95 * p, 32, t, 0.55, 0.34 * g); nz('lowpass', 420, 70, t, 0.55, 0.26 * g, 1); }
+      else if (k === 'fire') { nz('bandpass', 600 * p, 2000, t, 0.55, 0.22 * g, 1.2); nz('highpass', 4200, 3200, t + 0.08, 0.45, 0.07 * g, 0.8); o('sawtooth', 150 * p, 85, t, 0.45, 0.05 * g); }
+      else if (k === 'ice') { o('sine', 1760 * p, 1320 * p, t, 0.55, 0.07 * g); o('sine', 2349 * p, 1760 * p, t + 0.06, 0.55, 0.055 * g); o('triangle', 3136 * p, 2637 * p, t + 0.12, 0.45, 0.04 * g); nz('highpass', 6200, 5200, t, 0.22, 0.05 * g, 1); }
+      else if (k === 'pop') { o('sine', 300 * p, 640 * p, t, 0.14, 0.15 * g); o('sine', 640 * p, 280 * p, t + 0.12, 0.2, 0.11 * g); nz('bandpass', 900, 500, t, 0.18, 0.07 * g, 1); }
+      else if (k === 'shine') { [1319, 1760, 2349].forEach(function (f, n) { o('triangle', f * p, f * p * 1.01, t + n * 0.055, 0.32, 0.07 * g); }); }
+      else if (k === 'sun') { o('sawtooth', 220 * p, 330 * p, t, 0.55, 0.07 * g); o('sawtooth', 330 * p, 440 * p, t + 0.02, 0.55, 0.055 * g); o('triangle', 1318 * p, 1760 * p, t + 0.1, 0.4, 0.05 * g); }
+      else { o('sine', 440 * p, 700 * p, t, 0.7, 0.08 * g); o('sine', 660 * p, 990 * p, t + 0.04, 0.7, 0.055 * g); nz('bandpass', 500, 1500, t, 0.7, 0.07 * g, 3); }
+      if (tier === 2) o('sine', 72, 38, t, 0.6, 0.28);
+    }
     function roar() {
       if (!ready()) return; var t = ac.currentTime + 0.02;
       o('sawtooth', 110, 52, t, 1.0, 0.1); o('sawtooth', 114, 56, t, 1.0, 0.07); o('sine', 60, 30, t + 0.05, 1.1, 0.3);
@@ -8510,7 +8524,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     }
     setInterval(tick, 150);
     function dbg() { return { ok: ok, st: ac && ac.state, g: outG ? +outG.gain.value.toFixed(3) : null, sea: L.sea ? +L.sea.g.gain.value.toFixed(3) : null, wind: L.wind ? +L.wind.g.gain.value.toFixed(3) : null, rain: L.rain ? +L.rain.g.gain.value.toFixed(3) : null, rum: L.rum ? +L.rum.g.gain.value.toFixed(3) : null }; }
-    return { dbg: dbg, roar: roar, chirp: chirp, gull: gull, parrot: parrot, bat: bat, thunder: thunder, rumble: rumble, beat: beat, mile: mile, whoosh: whoosh, tap: tap };
+    return { dbg: dbg, cast: cast, roar: roar, chirp: chirp, gull: gull, parrot: parrot, bat: bat, thunder: thunder, rumble: rumble, beat: beat, mile: mile, whoosh: whoosh, tap: tap };
   })();
 
   VIDA = (function () {
@@ -8519,7 +8533,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     var vt = 0;                                      // reloj propio (s)
     var dnum = [], puf = [], pp = [], fa = [], bf = [];   // números de daño, polvo/humo/brillos, avisos, animales, mariposas
     var gain = { n: 0, t: 0, x: 0, y: 0, big: false }, chain = { n: 0, t: 0 }, lastCoin = 0;
-    var ban = null, hurtT = 0, bossK = 0, lowK = 0, beatT = 0, stepT = 0, ripT = 0, glintT = 0, sparkT = 0;
+    var ban = null, castT = 0, castC = '#ffffff', hurtT = 0, bossK = 0, lowK = 0, beatT = 0, stepT = 0, ripT = 0, glintT = 0, sparkT = 0;
     var stk = { last: 0, pulse: 0, lost: 0, peak: 0 };
     var tim = { gull: 6, parrot: 14, bat: 9, tumb: 18, hawk: 30, erupt: 24 }, eruptK = 0;
     var prevHud = null, ovEl = null, ovMenu = false, lastHy = -1;
@@ -8530,7 +8544,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
 
     function reset() {
       dnum.length = 0; puf.length = 0; pp.length = 0; fa.length = 0; bf.length = 0;
-      gain.n = 0; gain.big = false; chain.n = 0; ban = null; hurtT = 0; bossK = 0; lowK = 0; beatT = 0; stk.last = 0; stk.pulse = 0; stk.lost = 0;
+      gain.n = 0; gain.big = false; chain.n = 0; ban = null; castT = 0; hurtT = 0; bossK = 0; lowK = 0; beatT = 0; stk.last = 0; stk.pulse = 0; stk.lost = 0;
       tim.gull = rnd(4, 9); tim.parrot = rnd(10, 20); tim.bat = rnd(6, 12); tim.tumb = rnd(14, 24); tim.hawk = rnd(16, 30); tim.erupt = rnd(18, 28); eruptK = 0; prevHud = null;
     }
 
@@ -8645,6 +8659,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
     function dcol(a) { return a >= 16 ? '#ff5a4a' : a >= 8 ? '#ffa43a' : a >= 3 ? '#ffe27a' : '#ffffff'; }
     function dmg(e, amt) {
       if (amt < 0.5 || state !== 'play') return;
+      if (castT > 0 && parts.length < 260) for (var kk = 0; kk < 3; kk++) parts.push({ x: e.x + rnd(-6, 6), y: e.y + rnd(-6, 6), vx: rnd(-80, 80), vy: rnd(-90, -10), life: rnd(0.25, 0.5), c: castC });
       var n = e._dn;
       if (n && n.live && n.age < 0.3) { n.amt += amt; n.pop = 0.12; n.x = e.x; n.y = e.y - (e.r || 12) - 6; return; }
       if (dnum.length >= 28) { dnum[0].live = false; dnum.shift(); }
@@ -8699,6 +8714,22 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       }
       if (boss) ring(e.x, e.y, 12, 150, 0.7, 'rgba(255,90,60,.7)', 6);
       else if (fx.length < 40) ring(e.x, e.y, 3, e.r * 2.2, 0.3, 'rgba(255,255,255,.5)', 2);
+    }
+    var FRC = { resorte: ['#ff8fb0', 'boing'], rayo: ['#7fd6ff', 'zap'], sismo: ['#9a6bf0', 'thump'], llama: ['#ff7a3d', 'fire'], hielo: ['#9be7ff', 'ice'],
+      domo: ['#cdb8f2', 'pop'], luz: ['#fff3a0', 'shine'], sol: ['#fff1b8', 'sun'], alma: ['#ff8fd8', 'ghost'] };
+    function hexA(h, a) { var v = parseInt(h.slice(1), 16); return 'rgba(' + (v >> 16) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')'; }
+    function cast(fr, i) {   // al lanzar una habilidad: sonido, estallido y brillo del botón con el color de la fruta
+      var d = FRC[fr] || ['#ffffff', 'shine'], tier = i >= 2 ? 2 : i, big = tier === 2 ? 1.4 : tier === 1 ? 1.1 : 0.85, k, a, s, n, b;
+      castC = d[0]; castT = 0.7 + 0.25 * tier;
+      try { AMB.cast(d[1], tier); } catch (er) {}
+      if (hero) {
+        ring(hero.x, hero.y, 8, 70 * big, 0.35, d[0], 4); ring(hero.x, hero.y, 4, 40 * big, 0.25, 'rgba(255,255,255,.7)', 2);
+        n = Math.round((10 + tier * 6) * Q());
+        for (k = 0; k < n && parts.length < 260; k++) { a = Math.random() * 6.283; s = rnd(60, 150) * big; parts.push({ x: hero.x, y: hero.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(0.3, 0.6), c: d[0] }); }
+        if (tier === 2) { flash = Math.max(flash, 0.1); shake = Math.max(shake, 4); }
+      }
+      b = document.getElementById('a' + i);
+      if (b && !RM) { try { b.animate([{ boxShadow: '0 0 0 0 ' + hexA(d[0], 0.85) }, { boxShadow: '0 0 0 16px ' + hexA(d[0], 0) }], { duration: 480, easing: 'ease-out' }); } catch (er2) {} }
     }
     function hurt() {
       hurtT = 0.5;
@@ -8858,6 +8889,7 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       if (ban) { ban.t += dt; if (ban.t >= ban.dur) ban = null; }
       if (hurtT > 0) hurtT = Math.max(0, hurtT - dt);
       if (bossK > 0) bossK = Math.max(0, bossK - dt / 1.4);
+      if (castT > 0) castT = Math.max(0, castT - dt);
       stk.pulse = Math.max(0, stk.pulse - dt); stk.lost = Math.max(0, stk.lost - dt);
       if (streak !== stk.last) { if (streak > stk.last) stk.pulse = 0.25; else if (stk.last >= 4) { stk.lost = 0.7; stk.peak = stk.last; } stk.last = streak; }
       if (!COOP && hero && mode !== 'practica') {
@@ -8951,6 +8983,11 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
         ctx.beginPath(); ctx.ellipse(ww * 0.55, -1, ww, 3.6 * b.s, 0.4, 0, 7); ctx.fill();
         ctx.fillStyle = '#3a2a2a'; ctx.fillRect(-0.6, -3.5, 1.2, 6); ctx.restore();
       }
+      if (castT > 0 && hero) {   // resplandor del color de la fruta alrededor del héroe
+        var ck = Math.min(1, castT / 0.7), cr = 26 + 46 * (1 - ck), cg = ctx.createRadialGradient(hero.x, hero.y, 2, hero.x, hero.y, cr);
+        cg.addColorStop(0, hexA(castC, 0.5 * ck)); cg.addColorStop(1, hexA(castC, 0));
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(hero.x, hero.y, cr, 0, 7); ctx.fill();
+      }
       drawStk(); drawDn(); drawPp();
     }
     function screen() {
@@ -8978,8 +9015,8 @@ body.split .card .fi { width: 48px; height: 48px; margin-top: -24px; }
       }
     }
     function hud() { if (state === 'menu') return; drawBan(); }
-    function dbg() { return { sf: spawnFlyer, dn: dnum, puf: puf, pp: pp, fa: fa, bf: bf, ban: ban, lowK: lowK, bossK: bossK, eruptK: eruptK, stk: stk, tim: tim, gain: gain, hurtT: hurtT }; }
-    var API = { dbg: dbg, reset: reset, update: update, frame: frame, ground: ground, air: air, screen: screen, hud: hud, title: title, dmg: dmg, poof: poof, hurt: hurt, bump: bump, ready: ready, banner: banner, berry: berry, chest: chest, milestone: milestone, dropIn: dropIn, dropOut: dropOut }, errs = 0;
+    function dbg() { return { sf: spawnFlyer, dn: dnum, puf: puf, pp: pp, fa: fa, bf: bf, ban: ban, lowK: lowK, bossK: bossK, castT: castT, eruptK: eruptK, stk: stk, tim: tim, gain: gain, hurtT: hurtT }; }
+    var API = { dbg: dbg, reset: reset, update: update, frame: frame, ground: ground, air: air, screen: screen, hud: hud, title: title, dmg: dmg, cast: cast, poof: poof, hurt: hurt, bump: bump, ready: ready, banner: banner, berry: berry, chest: chest, milestone: milestone, dropIn: dropIn, dropOut: dropOut }, errs = 0;
     Object.keys(API).forEach(function (k) {   // si algo falla, se apaga solo la "vida" y el juego sigue igual
       var fn = API[k];
       API[k] = function () { if (errs > 6) return; try { return fn.apply(null, arguments); } catch (e) { errs++; if (window.console) console.error('VIDA', k, e); } };
